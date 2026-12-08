@@ -88,6 +88,13 @@ function blank(){return {event:'',club:'',date:new Date().toISOString().slice(0,
 function load(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function $(id){return document.getElementById(id);}
+/* remembered pair names: kept on this device for every future session */
+function savedNames(){try{return JSON.parse(localStorage.getItem(KEY+'-names'))||[];}catch(e){return [];}}
+function rememberNames(list){
+  var cur=savedNames();
+  list.forEach(function(n){n=n.trim();if(!n)return;cur=cur.filter(function(x){return x.toLowerCase()!==n.toLowerCase();});cur.unshift(n);});
+  try{localStorage.setItem(KEY+'-names',JSON.stringify(cur.slice(0,400)));}catch(e){}
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
 /* ---------- text size ---------- */
@@ -249,7 +256,9 @@ function viewSetup(){
   '<div class="row"><div><label for="np" id="npl">'+(S.move==='mitchell'?'Number of tables':'Number of pairs')+'</label><input id="np" type="number" min="2" max="30" value="'+S.pairs+'" style="width:110px"></div>'+
   '<div><label for="nb">Number of boards</label><input id="nb" type="number" min="1" max="36" value="'+S.nBoards+'" style="width:110px"></div></div>'+
   '<p class="help" id="nph">'+(S.move==='mitchell'?'With a half table (a sit-out), count it as a full table: the missing pair simply has no results.':'With an odd number of pairs, include the sit-out number: that pair simply has no results on the boards it missed.')+'</p>'+
-  '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold">Pair names (optional)</summary><div id="names" class="pairnames"></div></details>'+
+  '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Pair names (optional)</summary>'+
+  '<p class="help">Names you type are remembered on this device. Next time, start typing and pick the name from the list.</p><div id="names" class="pairnames"></div>'+
+  '<p class="help" id="savedInfo"></p></details><datalist id="knownNames"></datalist>'+
   (started?'<p class="warn">Travellers have already been entered. Changing the movement or reducing the numbers may hide some of them.</p>':'')+
   '<div class="acts"><button class="btn primary" id="go">'+(S.boards.length?'Save and enter travellers':'Start entering travellers')+'</button>'+
   '<button class="btn" id="newS">New session</button><button class="btn" id="openF">Open a saved file</button><input type="file" id="file" accept=".json,application/json" style="display:none"></div></div>';
@@ -257,7 +266,11 @@ function viewSetup(){
   function names(){
     var mv=document.querySelector('input[name=mv]:checked').value,n=+$('np').value||0,a=[];
     if(mv==='mitchell'){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}else for(var k=1;k<=n;k++)a.push(String(k));
-    $('names').innerHTML='<table>'+a.map(function(id){return '<tr><td style="width:7em">'+(mv==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td><td><input data-id="'+id+'" value="'+esc(S.names[id]||'')+'" placeholder="Names"></td></tr>';}).join('')+'</table>';
+    $('names').innerHTML='<table>'+a.map(function(id){return '<tr><td style="width:7em">'+(mv==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td><td><input data-id="'+id+'" list="knownNames" autocomplete="off" value="'+esc(S.names[id]||'')+'" placeholder="e.g. Ann Smith & Bob Jones"></td></tr>';}).join('')+'</table>';
+    var kn=savedNames();
+    $('knownNames').innerHTML=kn.map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+    $('savedInfo').innerHTML=kn.length?kn.length+' name'+(kn.length===1?'':'s')+' remembered. <button class="btn small" id="forget" type="button">Forget them all</button>':'';
+    if($('forget'))$('forget').onclick=function(){if(confirm('Forget all remembered names on this device?')){try{localStorage.removeItem(KEY+'-names');}catch(e){}names();}};
     $('npl').textContent=mv==='mitchell'?'Number of tables':'Number of pairs';
   }
   names();
@@ -271,6 +284,7 @@ function viewSetup(){
     S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;
     S.boards=[];for(var b=1;b<=nb;b++)S.boards.push(b);
     document.querySelectorAll('#names input').forEach(function(x){var v=x.value.trim();if(v)S.names[x.getAttribute('data-id')]=v;else delete S.names[x.getAttribute('data-id')];});
+    rememberNames(Object.keys(S.names).map(function(k){return S.names[k];}));
     save();tab='enter';curBoard=1;render();
   };
   $('newS').onclick=function(){
@@ -280,7 +294,7 @@ function viewSetup(){
   $('openF').onclick=function(){$('file').click();};
   $('file').onchange=function(){
     var f=this.files[0];if(!f)return;var rd=new FileReader();
-    rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!o.results||!o.nBoards)throw 0;S=o;save();tab='results';render();}catch(e){alert('That file is not a Traveller Scorer session.');}};
+    rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!o.results||!o.nBoards)throw 0;S=o;save();rememberNames(Object.keys(S.names||{}).map(function(k){return S.names[k];}));tab='results';render();}catch(e){alert('That file is not a Traveller Scorer session.');}};
     rd.readAsText(f);
   };
 }
@@ -496,7 +510,7 @@ function download(name,text,type){var a=document.createElement('a');a.href=URL.c
 function viewHelp(){
   $('main').innerHTML='<div class="card"><h2>How it works</h2>'+
   '<p>Traveller Scorer is for clubs that still play with paper travellers. Copy the travellers in, and it works out every score, the match points and the final percentages.</p>'+
-  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners) or <b>Howell</b> (one set of winners). An arrow-switched Mitchell is scored as a Howell. Enter the number of tables or pairs and boards. Pair names are optional.</p>'+
+  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners) or <b>Howell</b> (one set of winners). An arrow-switched Mitchell is scored as a Howell. Enter the number of tables or pairs and boards. Pair names are optional; once typed, they are remembered on this device, so next time you just start typing and pick them from the list.</p>'+
   '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>For each board, copy each line: the two pair numbers, the contract, the declarer and the result. The N/S score appears as you type, so you can check it against the traveller.</p>'+
   '<ul><li>Contract: <b>4S</b>, <b>3NT</b>, <b>5DX</b> (doubled), <b>4HXX</b> (redoubled), or <b>Pass</b>.</li><li>Result: <b>=</b> for made exactly, <b>+1</b>, <b>-2</b>, or simply the number of tricks taken (<b>10</b>).</li><li>Director\'s adjusted scores: type <b>A</b> (average, 50% each), <b>A+</b> (60% to N/S, 40% to E/W) or <b>A-</b> (40% to N/S, 60% to E/W) in the contract box.</li></ul>'+
   '<p>Board buttons turn <b style="color:#1d5b2c">green</b> when complete and <b style="color:#8a5c00">gold</b> when something is missing or looks wrong; the box under the board says what.</p>'+
