@@ -50,6 +50,10 @@ td.n,th.n{text-align:right}
 .vul{font-weight:bold}
 .s{color:#000}.h,.d{color:var(--red)}
 .pairnames input{width:100%}
+input.pl{width:100%}
+.ac{position:absolute;z-index:50;background:#fff;border:1px solid #b9c0ca;border-radius:6px;box-shadow:0 4px 12px #0002;max-height:320px;overflow:auto}
+.ac div{padding:8px 10px;cursor:pointer}.ac div:hover,.ac div.sel{background:#eef1f6}
+.members textarea{width:100%;min-height:180px;font-size:1em;padding:8px;border:1px solid #b9c0ca;border-radius:6px;font-family:inherit}
 footer{text-align:center;color:var(--muted);font-size:.8em;padding:20px}
 footer a{color:var(--navy)}
 @media (max-width:640px){.entry th:nth-child(6),.entry td:nth-child(6){display:none}.entry th,.entry td{padding:4px 2px}.entry select,.entry input{padding:6px 3px;font-size:.92em}.entry td:nth-child(1) select,.entry td:nth-child(2) select{min-width:4.2em}.entry td:nth-child(4) select{min-width:2.8em}.entry th{font-size:.75em}}
@@ -88,12 +92,46 @@ function blank(){return {event:'',club:'',date:new Date().toISOString().slice(0,
 function load(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function $(id){return document.getElementById(id);}
-/* remembered pair names: kept on this device for every future session */
-function savedNames(){try{return JSON.parse(localStorage.getItem(KEY+'-names'))||[];}catch(e){return [];}}
+/* club members: individual player names kept on this device for every future session */
+function splitPair(n){return String(n||'').split(/\s*(?:&|\/|\+|\band\b)\s*/i).map(function(x){return x.trim();}).filter(Boolean);}
+function savedNames(){
+  var a;try{a=JSON.parse(localStorage.getItem(KEY+'-names'))||[];}catch(e){a=[];}
+  var out=[],seen={};
+  a.forEach(function(n){splitPair(n).forEach(function(x){var k=x.toLowerCase();if(!seen[k]){seen[k]=1;out.push(x);}});});
+  return out;
+}
+function storeNames(list){try{localStorage.setItem(KEY+'-names',JSON.stringify(list.slice(0,1000)));}catch(e){}}
 function rememberNames(list){
   var cur=savedNames();
-  list.forEach(function(n){n=n.trim();if(!n)return;cur=cur.filter(function(x){return x.toLowerCase()!==n.toLowerCase();});cur.unshift(n);});
-  try{localStorage.setItem(KEY+'-names',JSON.stringify(cur.slice(0,400)));}catch(e){}
+  list.forEach(function(n){splitPair(n).forEach(function(x){if(/^(guest|pair|n\/s|e\/w)\b/i.test(x))return;cur=cur.filter(function(y){return y.toLowerCase()!==x.toLowerCase();});cur.unshift(x);});});
+  storeNames(cur);
+}
+/* suggestion list under a name box: matches the start of the name or of any word in it */
+var acBox=null,acInput=null,acItems=[],acSel=-1;
+function acClose(){if(acBox){acBox.remove();acBox=null;}acInput=null;acItems=[];acSel=-1;}
+function acShow(inp){
+  var q=inp.value.trim().toLowerCase();acClose();
+  if(!q)return;
+  var all=savedNames(),a=[],b=[];
+  all.forEach(function(n){var l=n.toLowerCase();if(l===q)return;if(l.indexOf(q)===0)a.push(n);else if(l.split(/\s+/).some(function(w){return w.indexOf(q)===0;}))b.push(n);});
+  acItems=a.sort().concat(b.sort()).slice(0,8);
+  if(!acItems.length)return;
+  acInput=inp;acBox=document.createElement('div');acBox.className='ac';
+  acBox.innerHTML=acItems.map(function(n,i){var l=n.toLowerCase(),k=l.indexOf(q)===0?0:l.indexOf(' '+q)+1;
+    return '<div data-i="'+i+'">'+esc(n.slice(0,k))+'<b>'+esc(n.slice(k,k+q.length))+'</b>'+esc(n.slice(k+q.length))+'</div>';}).join('');
+  var r=inp.getBoundingClientRect();
+  acBox.style.left=(r.left+window.scrollX)+'px';acBox.style.top=(r.bottom+window.scrollY+2)+'px';acBox.style.width=r.width+'px';
+  document.body.appendChild(acBox);
+  acBox.querySelectorAll('div').forEach(function(d){d.addEventListener('mousedown',function(e){e.preventDefault();acPick(+d.getAttribute('data-i'));});});
+}
+function acPick(i){if(!acInput||!acItems[i])return;var inp=acInput;inp.value=acItems[i];acClose();
+  var all=[].slice.call(document.querySelectorAll('input.pl')),k=all.indexOf(inp);if(all[k+1])all[k+1].focus();}
+function acKeys(e){
+  if(!acBox)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();acSel=(acSel+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;
+    acBox.querySelectorAll('div').forEach(function(d,i){d.classList.toggle('sel',i===acSel);});}
+  else if(e.key==='Enter'){e.preventDefault();acPick(acSel<0?0:acSel);}
+  else if(e.key==='Escape'){acClose();}
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
@@ -256,9 +294,11 @@ function viewSetup(){
   '<div class="row"><div><label for="np" id="npl">'+(S.move==='mitchell'?'Number of tables':'Number of pairs')+'</label><input id="np" type="number" min="2" max="30" value="'+S.pairs+'" style="width:110px"></div>'+
   '<div><label for="nb">Number of boards</label><input id="nb" type="number" min="1" max="36" value="'+S.nBoards+'" style="width:110px"></div></div>'+
   '<p class="help" id="nph">'+(S.move==='mitchell'?'With a half table (a sit-out), count it as a full table: the missing pair simply has no results.':'With an odd number of pairs, include the sit-out number: that pair simply has no results on the boards it missed.')+'</p>'+
-  '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Pair names (optional)</summary>'+
-  '<p class="help">Names you type are remembered on this device. Next time, start typing and pick the name from the list.</p><div id="names" class="pairnames"></div>'+
-  '<p class="help" id="savedInfo"></p></details><datalist id="knownNames"></datalist>'+
+  '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Player names (optional)</summary>'+
+  '<p class="help">Type the first letters of a name and pick it from the list. New names are added to your club members list on this device.</p><div id="names" class="pairnames"></div></details>'+
+  '<details class="members" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold" id="memSum">Club members list</summary>'+
+  '<p class="help">One name per line. You can paste your whole membership list here. Names are kept on this device only.</p><textarea id="memList"></textarea>'+
+  '<div class="acts" style="margin-top:8px"><button class="btn small" id="memSave" type="button">Save list</button></div></details>'+
   (started?'<p class="warn">Travellers have already been entered. Changing the movement or reducing the numbers may hide some of them.</p>':'')+
   '<div class="acts"><button class="btn primary" id="go">'+(S.boards.length?'Save and enter travellers':'Start entering travellers')+'</button>'+
   '<button class="btn" id="newS">New session</button><button class="btn" id="openF">Open a saved file</button><input type="file" id="file" accept=".json,application/json" style="display:none"></div></div>';
@@ -266,14 +306,24 @@ function viewSetup(){
   function names(){
     var mv=document.querySelector('input[name=mv]:checked').value,n=+$('np').value||0,a=[];
     if(mv==='mitchell'){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}else for(var k=1;k<=n;k++)a.push(String(k));
-    $('names').innerHTML='<table>'+a.map(function(id){return '<tr><td style="width:7em">'+(mv==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td><td><input data-id="'+id+'" list="knownNames" autocomplete="off" value="'+esc(S.names[id]||'')+'" placeholder="e.g. Ann Smith & Bob Jones"></td></tr>';}).join('')+'</table>';
+    $('names').innerHTML='<table>'+a.map(function(id){var pn=splitPair(S.names[id]);
+      return '<tr><td style="width:6.5em">'+(mv==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td>'+
+      '<td><input class="pl" data-id="'+id+'" data-n="0" autocomplete="off" value="'+esc(pn[0]||'')+'" placeholder="Player"></td>'+
+      '<td><input class="pl" data-id="'+id+'" data-n="1" autocomplete="off" value="'+esc(pn[1]||'')+'" placeholder="Partner"></td></tr>';}).join('')+'</table>';
+    document.querySelectorAll('input.pl').forEach(function(x){
+      x.addEventListener('input',function(){acShow(x);});
+      x.addEventListener('keydown',acKeys);
+      x.addEventListener('blur',function(){setTimeout(acClose,150);});
+    });
     var kn=savedNames();
-    $('knownNames').innerHTML=kn.map(function(n){return '<option value="'+esc(n)+'">';}).join('');
-    $('savedInfo').innerHTML=kn.length?kn.length+' name'+(kn.length===1?'':'s')+' remembered. <button class="btn small" id="forget" type="button">Forget them all</button>':'';
-    if($('forget'))$('forget').onclick=function(){if(confirm('Forget all remembered names on this device?')){try{localStorage.removeItem(KEY+'-names');}catch(e){}names();}};
+    $('memSum').textContent='Club members list ('+kn.length+')';
+    if(document.activeElement!==$('memList')) $('memList').value=kn.slice().sort(function(a,b){return a.localeCompare(b);}).join('\n');
     $('npl').textContent=mv==='mitchell'?'Number of tables':'Number of pairs';
   }
   names();
+  $('memSave').onclick=function(){
+    var list=[],seen={};$('memList').value.split(/\n/).forEach(function(l){splitPair(l).forEach(function(x){var k=x.toLowerCase();if(!seen[k]){seen[k]=1;list.push(x);}});});
+    storeNames(list);$('memList').blur();names();};
   document.querySelectorAll('input[name=mv]').forEach(function(x){x.onchange=names;});
   $('np').oninput=names;
   $('go').onclick=function(){
@@ -283,7 +333,8 @@ function viewSetup(){
     S.event=$('ev').value.trim();S.date=$('dt').value;S.club=$('club').value.trim();
     S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;
     S.boards=[];for(var b=1;b<=nb;b++)S.boards.push(b);
-    document.querySelectorAll('#names input').forEach(function(x){var v=x.value.trim();if(v)S.names[x.getAttribute('data-id')]=v;else delete S.names[x.getAttribute('data-id')];});
+    var tmp={};document.querySelectorAll('#names input.pl').forEach(function(x){var id=x.getAttribute('data-id');tmp[id]=tmp[id]||['',''];tmp[id][+x.getAttribute('data-n')]=x.value.trim();});
+    Object.keys(tmp).forEach(function(id){var v=tmp[id].filter(Boolean).join(' & ');if(v)S.names[id]=v;else delete S.names[id];});
     rememberNames(Object.keys(S.names).map(function(k){return S.names[k];}));
     save();tab='enter';curBoard=1;render();
   };
@@ -510,7 +561,7 @@ function download(name,text,type){var a=document.createElement('a');a.href=URL.c
 function viewHelp(){
   $('main').innerHTML='<div class="card"><h2>How it works</h2>'+
   '<p>Traveller Scorer is for clubs that still play with paper travellers. Copy the travellers in, and it works out every score, the match points and the final percentages.</p>'+
-  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners) or <b>Howell</b> (one set of winners). An arrow-switched Mitchell is scored as a Howell. Enter the number of tables or pairs and boards. Pair names are optional; once typed, they are remembered on this device, so next time you just start typing and pick them from the list.</p>'+
+  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners) or <b>Howell</b> (one set of winners). An arrow-switched Mitchell is scored as a Howell. Enter the number of tables or pairs and boards. Player names are optional. Type the first letters of a name (\'mi\' finds Mike Smith, Mike Jones, Millicent Brown) and pick it from the list. Every new name joins your <b>Club members list</b> on this device, and you can paste your whole membership into that list in one go.</p>'+
   '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>For each board, copy each line: the two pair numbers, the contract, the declarer and the result. The N/S score appears as you type, so you can check it against the traveller.</p>'+
   '<ul><li>Contract: <b>4S</b>, <b>3NT</b>, <b>5DX</b> (doubled), <b>4HXX</b> (redoubled), or <b>Pass</b>.</li><li>Result: <b>=</b> for made exactly, <b>+1</b>, <b>-2</b>, or simply the number of tricks taken (<b>10</b>).</li><li>Director\'s adjusted scores: type <b>A</b> (average, 50% each), <b>A+</b> (60% to N/S, 40% to E/W) or <b>A-</b> (40% to N/S, 60% to E/W) in the contract box.</li></ul>'+
   '<p>Board buttons turn <b style="color:#1d5b2c">green</b> when complete and <b style="color:#8a5c00">gold</b> when something is missing or looks wrong; the box under the board says what.</p>'+
