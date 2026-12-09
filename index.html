@@ -44,7 +44,8 @@ td.n,th.n{text-align:right}
 .boards button.part{background:#fff6dc;border-color:var(--gold)}
 .boards button.on{outline:3px solid var(--navy)}
 .entry td input{width:100%}
-.entry td select{width:100%}
+.entry td select{width:100%;min-width:3.2em}
+.entry select:disabled{background:#f3f3f3;color:#aaa}
 .warn{background:#fdecea;color:#8a1f13;border-radius:8px;padding:8px 12px;margin:8px 0}
 .ok{background:#e7f3ea;color:#1d5b2c;border-radius:8px;padding:8px 12px;margin:8px 0}
 .vul{font-weight:bold}
@@ -85,26 +86,47 @@ footer a{color:var(--navy)}
 (function(){
 'use strict';
 var KEY='bas-traveller-scorer-v1';
+// Where published results are stored (the Bridge at Sea results web app) and shown (bridgescorer.com/results/).
+var RESULTS_API='';
+var RESULTS_PAGE='https://bridgescorer.com/results/';
 var S=load()||blank();
 var tab=S.boards.length?'enter':'setup', curBoard=1;
 
-function blank(){return {event:'',club:'',date:new Date().toISOString().slice(0,10),move:'mitchell',pairs:6,boards:[],nBoards:18,names:{},results:{}};}
-function load(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function blank(){return {id:'s'+Date.now(),event:'',club:'',date:new Date().toISOString().slice(0,10),move:'mitchell',pairs:6,boards:[],nBoards:18,names:{},results:{}};}
+function load(){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.id)o.id='s'+Date.now();return o;}catch(e){return null;}}
+function sessions(){try{return JSON.parse(localStorage.getItem(KEY+'-sessions'))||{};}catch(e){return {};}}
+function storeSessions(m){try{localStorage.setItem(KEY+'-sessions',JSON.stringify(m));}catch(e){alert('This device is running out of space for saved sessions. Please delete some old ones (Set up, Past sessions).');}}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  if(S.boards&&S.boards.length){S.saved=Date.now();var m=sessions();m[S.id]=S;storeSessions(m);}
+}
 function $(id){return document.getElementById(id);}
 /* club members: individual player names kept on this device for every future session */
 function splitPair(n){return String(n||'').split(/\s*(?:&|\/|\+|\band\b)\s*/i).map(function(x){return x.trim();}).filter(Boolean);}
-function savedNames(){
+// A member is stored as "Name" or "Name <email>".
+function parseMember(line){
+  line=String(line||'').trim();if(!line)return null;
+  var m=line.match(/^(.*?)[\s,;]*<?\s*([^\s<>,;]+@[^\s<>,;]+\.[^\s<>,;]+)\s*>?\s*$/);
+  if(m)return {name:m[1].replace(/[,;]+$/,'').trim(),email:m[2].toLowerCase()};
+  return {name:line,email:''};
+}
+function memberEntries(){
   var a;try{a=JSON.parse(localStorage.getItem(KEY+'-names'))||[];}catch(e){a=[];}
   var out=[],seen={};
-  a.forEach(function(n){splitPair(n).forEach(function(x){var k=x.toLowerCase();if(!seen[k]){seen[k]=1;out.push(x);}});});
+  a.forEach(function(n){var pm=parseMember(n);if(!pm)return;
+    (pm.email?[pm.name]:splitPair(pm.name)).forEach(function(x){var k=x.toLowerCase();if(x&&!seen[k]){seen[k]=1;out.push({name:x,email:pm.email});}});});
   return out;
 }
+function entryText(e){return e.email?e.name+' <'+e.email+'>':e.name;}
+function savedNames(){return memberEntries().map(function(e){return e.name;});}
+function emailOf(name){var k=String(name||'').toLowerCase(),e=memberEntries().filter(function(x){return x.name.toLowerCase()===k;})[0];return e?e.email:'';}
 function storeNames(list){try{localStorage.setItem(KEY+'-names',JSON.stringify(list.slice(0,1000)));}catch(e){}}
 function rememberNames(list){
-  var cur=savedNames();
-  list.forEach(function(n){splitPair(n).forEach(function(x){if(/^(guest|pair|n\/s|e\/w)\b/i.test(x))return;cur=cur.filter(function(y){return y.toLowerCase()!==x.toLowerCase();});cur.unshift(x);});});
-  storeNames(cur);
+  var cur=memberEntries();
+  list.forEach(function(n){splitPair(n).forEach(function(x){if(/^(guest|pair|n\/s|e\/w)\b/i.test(x))return;
+    var old=cur.filter(function(y){return y.name.toLowerCase()===x.toLowerCase();})[0];
+    cur=cur.filter(function(y){return y!==old;});cur.unshift(old||{name:x,email:''});});});
+  storeNames(cur.map(entryText));
 }
 /* suggestion list under a name box: matches the start of the name or of any word in it */
 var acBox=null,acInput=null,acItems=[],acSel=-1;
@@ -208,18 +230,19 @@ function evalLine(r,board){
 }
 
 /* ---------- pairs ---------- */
+function isMitch(){return S.move==='mitchell'||S.move==='arrow';}
 function pairList(){
   var a=[],n=+S.pairs;
-  if(S.move==='mitchell'){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}
+  if(isMitch()){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}
   else for(var k=1;k<=n;k++)a.push(String(k));
   return a;
 }
 function pairLabel(id){
   var nm=S.names[id]?' '+S.names[id]:'';
-  if(S.move==='mitchell') return (id[0]==='N'?'N/S ':'E/W ')+id.slice(1)+(nm?' –'+nm:'');
+  if(isMitch()) return (id[0]==='N'?'N/S ':'E/W ')+id.slice(1)+(nm?' –'+nm:'');
   return 'Pair '+id+(nm?' –'+nm:'');
 }
-function shortLabel(id){return S.move==='mitchell'?(id[0]==='N'?'NS':'EW')+id.slice(1):id;}
+function shortLabel(id){return isMitch()?(id[0]==='N'?'NS':'EW')+id.slice(1):id;}
 function nsOptions(){var a=pairList();return S.move==='mitchell'?a.filter(function(x){return x[0]==='N';}):a;}
 function ewOptions(){var a=pairList();return S.move==='mitchell'?a.filter(function(x){return x[0]==='E';}):a;}
 
@@ -260,7 +283,9 @@ function totals(){
   return T;
 }
 function boardProblems(b){
-  var p=[],lines=(S.results[b]||[]).filter(function(r){return r.ns||r.ew||r.contract;}),seen={};
+  var p=[],seen={};
+  (S.results[b]||[]).forEach(function(r,i){if(!r.contract&&/^[1-7]$/.test(r.lv||''))p.push('Line '+(i+1)+': choose the suit.');});
+  var lines=(S.results[b]||[]).filter(function(r){return r.contract;});
   lines.forEach(function(r,i){
     var n=i+1;
     if(!r.ns||!r.ew){p.push('Line '+n+': choose both pairs.');return;}
@@ -289,25 +314,35 @@ function viewSetup(){
   '<label for="club">Club (optional, shown on the results)</label><input id="club" style="width:100%" placeholder="e.g. Calpe Bridge Club" value="'+esc(S.club||'')+'">'+
   '<label>Movement</label>'+
   '<div class="row"><label style="font-weight:normal"><input type="radio" name="mv" value="mitchell"'+(S.move==='mitchell'?' checked':'')+'> Mitchell (N/S and E/W pairs stay put: two sets of winners)</label></div>'+
+  '<div class="row"><label style="font-weight:normal"><input type="radio" name="mv" value="arrow"'+(S.move==='arrow'?' checked':'')+'> Mitchell with arrow switch on the last round (one set of winners)</label></div>'+
   '<div class="row"><label style="font-weight:normal"><input type="radio" name="mv" value="howell"'+(S.move==='howell'?' checked':'')+'> Howell (pairs change direction: one set of winners)</label></div>'+
-  '<p class="help">An arrow-switched Mitchell has one set of winners, so score it as a Howell, numbering the pairs 1, 2, 3… </p>'+
-  '<div class="row"><div><label for="np" id="npl">'+(S.move==='mitchell'?'Number of tables':'Number of pairs')+'</label><input id="np" type="number" min="2" max="30" value="'+S.pairs+'" style="width:110px"></div>'+
-  '<div><label for="nb">Number of boards</label><input id="nb" type="number" min="1" max="36" value="'+S.nBoards+'" style="width:110px"></div></div>'+
-  '<p class="help" id="nph">'+(S.move==='mitchell'?'With a half table (a sit-out), count it as a full table: the missing pair simply has no results.':'With an odd number of pairs, include the sit-out number: that pair simply has no results on the boards it missed.')+'</p>'+
+  '<div class="row"><div><label for="np" id="npl">'+(S.move!=='howell'?'Number of tables':'Number of pairs')+'</label><input id="np" type="number" min="2" max="30" value="'+S.pairs+'" style="width:110px"></div>'+
+  '<div><label for="nb">Number of boards</label><input id="nb" type="number" min="1" max="36" value="'+S.nBoards+'" style="width:110px"></div>'+
+  '<div><label for="bpr">Boards per round</label><input id="bpr" type="number" min="1" max="12" value="'+(S.bpr||'')+'" placeholder="e.g. 3" style="width:110px"></div></div>'+
+  '<p class="help" id="nph">'+(S.move!=='howell'?'With a half table (a sit-out), count it as a full table: the missing pair simply has no results.':'With an odd number of pairs, include the sit-out number: that pair simply has no results on the boards it missed.')+'</p>'+
   '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Player names (optional)</summary>'+
   '<p class="help">Type the first letters of a name and pick it from the list. New names are added to your club members list on this device.</p><div id="names" class="pairnames"></div></details>'+
   '<details class="members" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold" id="memSum">Club members list</summary>'+
-  '<p class="help">One name per line. You can paste your whole membership list here. Names are kept on this device only.</p><textarea id="memList"></textarea>'+
+  '<p class="help">One name per line. You can paste your whole membership list here. To email results to players, add their email after the name: <b>Mike Smith, mike@example.com</b>. Kept on this device only.</p><textarea id="memList"></textarea>'+
   '<div class="acts" style="margin-top:8px"><button class="btn small" id="memSave" type="button">Save list</button></div></details>'+
   (started?'<p class="warn">Travellers have already been entered. Changing the movement or reducing the numbers may hide some of them.</p>':'')+
   '<div class="acts"><button class="btn primary" id="go">'+(S.boards.length?'Save and enter travellers':'Start entering travellers')+'</button>'+
   '<button class="btn" id="newS">New session</button><button class="btn" id="openF">Open a saved file</button><input type="file" id="file" accept=".json,application/json" style="display:none"></div></div>';
+  var ps=sessions(),ids=Object.keys(ps).sort(function(a,b){return String(ps[b].date+ps[b].saved).localeCompare(String(ps[a].date+ps[a].saved));});
+  h+='<div class="card"><h2>Past sessions</h2>'+(ids.length?'<p class="help" style="margin-top:0">Every session is kept on this device. Open one to check a score, print it again or publish it.</p><table>'+
+    ids.map(function(id){var o=ps[id],n=0;Object.keys(o.results||{}).forEach(function(k){n+=(o.results[k]||[]).filter(function(r){return r.contract;}).length;});
+      return '<tr><td>'+esc(niceDate(o.date))+'</td><td><b>'+esc(o.event||'Pairs session')+'</b>'+(id===S.id?' <span class="muted">(open now)</span>':'')+'</td><td class="muted">'+(o.move!=='howell'?o.pairs+' tables':o.pairs+' pairs')+' · '+n+' results</td>'+
+      '<td class="n" style="white-space:nowrap">'+(id===S.id?'':'<button class="btn small" data-open="'+id+'">Open</button> ')+'<button class="btn small" data-delete="'+id+'">Delete</button></td></tr>';}).join('')+'</table>':'<p class="muted">None yet. Each session you score is kept here automatically.</p>')+'</div>';
   $('main').innerHTML=h;
+  document.querySelectorAll('[data-open]').forEach(function(x){x.onclick=function(){S=sessions()[x.getAttribute('data-open')];save();tab='results';render();};});
+  document.querySelectorAll('[data-delete]').forEach(function(x){x.onclick=function(){var id=x.getAttribute('data-delete'),m=sessions(),o=m[id];
+    if(!confirm('Delete "'+(o.event||'Pairs session')+'" of '+niceDate(o.date)+' from this device?'))return;
+    delete m[id];storeSessions(m);if(id===S.id){S=blank();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}render();};});
   function names(){
     var mv=document.querySelector('input[name=mv]:checked').value,n=+$('np').value||0,a=[];
-    if(mv==='mitchell'){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}else for(var k=1;k<=n;k++)a.push(String(k));
+    if(mv!=='howell'){for(var i=1;i<=n;i++)a.push('N'+i);for(var j=1;j<=n;j++)a.push('E'+j);}else for(var k=1;k<=n;k++)a.push(String(k));
     $('names').innerHTML='<table>'+a.map(function(id){var pn=splitPair(S.names[id]);
-      return '<tr><td style="width:6.5em">'+(mv==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td>'+
+      return '<tr><td style="width:6.5em">'+(mv!=='howell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</td>'+
       '<td><input class="pl" data-id="'+id+'" data-n="0" autocomplete="off" value="'+esc(pn[0]||'')+'" placeholder="Player"></td>'+
       '<td><input class="pl" data-id="'+id+'" data-n="1" autocomplete="off" value="'+esc(pn[1]||'')+'" placeholder="Partner"></td></tr>';}).join('')+'</table>';
     document.querySelectorAll('input.pl').forEach(function(x){
@@ -317,12 +352,13 @@ function viewSetup(){
     });
     var kn=savedNames();
     $('memSum').textContent='Club members list ('+kn.length+')';
-    if(document.activeElement!==$('memList')) $('memList').value=kn.slice().sort(function(a,b){return a.localeCompare(b);}).join('\n');
-    $('npl').textContent=mv==='mitchell'?'Number of tables':'Number of pairs';
+    if(document.activeElement!==$('memList')) $('memList').value=memberEntries().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(e){return e.email?e.name+', '+e.email:e.name;}).join('\n');
+    $('npl').textContent=mv!=='howell'?'Number of tables':'Number of pairs';
   }
   names();
   $('memSave').onclick=function(){
-    var list=[],seen={};$('memList').value.split(/\n/).forEach(function(l){splitPair(l).forEach(function(x){var k=x.toLowerCase();if(!seen[k]){seen[k]=1;list.push(x);}});});
+    var list=[],seen={};$('memList').value.split(/\n/).forEach(function(l){var pm=parseMember(l);if(!pm||!pm.name)return;
+      (pm.email?[pm.name]:splitPair(pm.name)).forEach(function(x){var k=x.toLowerCase();if(!seen[k]){seen[k]=1;list.push(entryText({name:x,email:pm.email}));}});});
     storeNames(list);$('memList').blur();names();};
   document.querySelectorAll('input[name=mv]').forEach(function(x){x.onchange=names;});
   $('np').oninput=names;
@@ -331,21 +367,19 @@ function viewSetup(){
     if(!(np>=2&&np<=30)){alert('Please enter between 2 and 30.');return;}
     if(!(nb>=1&&nb<=36)){alert('Please enter between 1 and 36 boards.');return;}
     S.event=$('ev').value.trim();S.date=$('dt').value;S.club=$('club').value.trim();
-    S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;
+    var bpr=+$('bpr').value||0;if(bpr&&nb%bpr){alert('The boards should divide exactly into rounds: for example 18 boards at 3 per round.');return;}
+    S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;S.bpr=bpr||0;
     S.boards=[];for(var b=1;b<=nb;b++)S.boards.push(b);
     var tmp={};document.querySelectorAll('#names input.pl').forEach(function(x){var id=x.getAttribute('data-id');tmp[id]=tmp[id]||['',''];tmp[id][+x.getAttribute('data-n')]=x.value.trim();});
     Object.keys(tmp).forEach(function(id){var v=tmp[id].filter(Boolean).join(' & ');if(v)S.names[id]=v;else delete S.names[id];});
     rememberNames(Object.keys(S.names).map(function(k){return S.names[k];}));
     save();tab='enter';curBoard=1;render();
   };
-  $('newS').onclick=function(){
-    if(!confirm('Start a new session? The current one will be cleared from this device (save it to a file first if you want to keep it).'))return;
-    S=blank();save();render();
-  };
+  $('newS').onclick=function(){S=blank();save();render();};
   $('openF').onclick=function(){$('file').click();};
   $('file').onchange=function(){
     var f=this.files[0];if(!f)return;var rd=new FileReader();
-    rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!o.results||!o.nBoards)throw 0;S=o;save();rememberNames(Object.keys(S.names||{}).map(function(k){return S.names[k];}));tab='results';render();}catch(e){alert('That file is not a Traveller Scorer session.');}};
+    rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!o.results||!o.nBoards)throw 0;if(!o.id)o.id='s'+Date.now();S=o;save();rememberNames(Object.keys(S.names||{}).map(function(k){return S.names[k];}));tab='results';render();}catch(e){alert('That file is not a Traveller Scorer session.');}};
     rd.readAsText(f);
   };
 }
@@ -354,16 +388,72 @@ function suitHtml(t){
   return esc(t).replace(/([1-7])\s*(NT|N)\b/gi,'$1NT').replace(/([1-7])S/gi,'$1<span class="s">♠</span>').replace(/([1-7])H/gi,'$1<span class="h">♥</span>').replace(/([1-7])D/gi,'$1<span class="d">♦</span>').replace(/([1-7])C/gi,'$1<span class="s">♣</span>');
 }
 
+// ---- which pairs play each board (to fill in the pair numbers for the scorer) ----
+function mod(a,n){return ((a%n)+n)%n;}
+// Standard Mitchell with an odd number of tables: N/S stay, E/W move up one table, boards move down one.
+function mitchellLines(b){
+  var n=+S.pairs,bpr=+S.bpr;
+  if(!isMitch()||!bpr||n%2===0||S.nBoards!==n*bpr) return null;
+  var k=Math.floor((b-1)/bpr),out=[];
+  for(var r=0;r<n;r++){
+    var t=mod(k-r,n)+1,e=mod(t-1-r,n)+1;
+    var line={t:t,ns:'N'+t,ew:'E'+e};
+    if(S.move==='arrow'&&r===n-1) line={t:t,ns:'E'+e,ew:'N'+t};   // last round arrow-switched
+    out.push(line);
+  }
+  out.sort(function(x,y){return x.t-y.t;});
+  return out.map(function(l){return {ns:l.ns,ew:l.ew};});
+}
+// Otherwise copy the pairs from another board of the same round, which goes round the room with it.
+function sameSetLines(b){
+  var bpr=+S.bpr;if(!bpr)return null;
+  var first=Math.floor((b-1)/bpr)*bpr+1;
+  for(var k=first;k<first+bpr;k++){
+    if(k===b)continue;
+    var L=(S.results[k]||[]).filter(function(r){return r.ns&&r.ew;});
+    if(L.length) return L.map(function(r){return {ns:r.ns,ew:r.ew};});
+  }
+  return null;
+}
+function autoFill(b){
+  var lines=S.results[b]||[];
+  if(lines.some(function(r){return r.ns||r.ew||r.contract;})) return false;
+  var f=mitchellLines(b)||sameSetLines(b);
+  if(!f) return false;
+  S.results[b]=f.map(function(l){return {ns:l.ns,ew:l.ew,contract:'',by:'',result:''};});
+  return true;
+}
+// ---- contract pieces for the drop-downs ----
+function pieces(r){
+  if(r.lv!==undefined) return {lv:r.lv||'',st:r.st||'',db:r.db||'',tr:String(r.result||'')};   // what the drop-downs show, even half-filled
+  var c=parseContract(r.contract),o={lv:'',st:'',db:'',tr:''};
+  if(!c) return o;
+  if(c.pass){o.lv='P';return o;}
+  if(c.adj){o.lv=c.adj;return o;}
+  o.lv=String(c.level);o.st=c.strain;o.db=c.dbl===2?'XX':c.dbl===1?'X':'';
+  var over=parseResult(r.result,c.level);
+  if(over!==null&&String(r.result).trim()!=='') o.tr=String(c.level+6+over);
+  return o;
+}
+function buildContract(o){
+  if(o.lv==='P') return 'Pass';
+  if(o.lv==='A'||o.lv==='A+'||o.lv==='A-') return o.lv;
+  if(!o.lv||!o.st) return '';
+  return o.lv+o.st+o.db;
+}
+
 function viewEnter(){
   var b=curBoard;
   if(!S.results[b]) S.results[b]=[];
+  var filled=autoFill(b);if(filled)save();
   var lines=S.results[b];
-  var want=S.move==='mitchell'?+S.pairs:Math.floor(S.pairs/2);
+  var want=isMitch()?+S.pairs:Math.floor(S.pairs/2);
   while(lines.length<Math.max(want,1)) lines.push({ns:'',ew:'',contract:'',by:'',result:''});
-  var h='<div class="card"><h2>Enter travellers</h2><p class="help">Pick a board, then copy each line of its traveller. Contract like <b>4S</b>, <b>3NT</b>, <b>2HX</b>, <b>Pass</b>; result <b>=</b>, <b>+1</b>, <b>-2</b> (or the number of tricks taken). Everything is saved on this device as you type.</p>'+
+  var h='<div class="card"><h2>Enter travellers</h2><p class="help">Pick a board, then copy each line of its traveller: the contract, who played it and the number of tricks they took. '+
+  (S.bpr?'The pair numbers fill themselves in from the movement'+(mitchellLines(b)?'':' once you have entered them for one board of each round')+'; check them against the traveller. ':'Tip: enter <b>Boards per round</b> in Set up and the pair numbers fill themselves in. ')+'Everything is saved as you go.</p>'+
   '<div class="boards" id="blist"></div>'+
   '<h2 style="margin-top:6px">Board '+b+' <span class="muted" style="font-size:.75em;font-family:Arial">Dealer '+dealerOf(b)+' · <span class="vul">Vul: '+vulOf(b)+'</span></span></h2>'+
-  '<table class="entry"><thead><tr><th>N/S pair</th><th>E/W pair</th><th>Contract</th><th>By</th><th>Result</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
+  '<table class="entry"><thead><tr><th>N/S</th><th>E/W</th><th>Bid</th><th>Suit</th><th>X</th><th>By</th><th>Tricks</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
   '<div id="bprob"></div>'+
   '<div class="acts"><button class="btn small" id="addL">+ Add a line</button></div>'+
   '<div class="acts"><button class="btn" id="prev">◀ Board '+(b>1?b-1:S.nBoards)+'</button><button class="btn primary" id="next">Board '+(b<S.nBoards?b+1:1)+' ▶</button><button class="btn gold" id="toRes">See results</button></div></div>';
@@ -374,21 +464,41 @@ function viewEnter(){
   $('next').onclick=function(){curBoard=b<S.nBoards?b+1:1;render();};
   $('toRes').onclick=function(){tab='results';render();};
 
+  function sel(k,list,v,extra){return '<select data-k="'+k+'"'+(extra||'')+'>'+list.map(function(o){var val=o[0],lab=o[1];return '<option value="'+esc(val)+'"'+(String(val)===String(v)?' selected':'')+(o[2]?' style="'+o[2]+'"':'')+'>'+lab+'</option>';}).join('')+'</select>';}
+  function trickOpts(lv,cur){
+    var L=+lv,o=[['','']];
+    for(var t=13;t>=0;t--){var d=t-(L+6);o.push([t,t+(d===0?'  ✓ made':d>0?'  (+'+d+')':'  ('+d+')'),d===0?'font-weight:bold;background:#e7f3ea':'']);}
+    return o;
+  }
   function drawRows(){
-    var ns=nsOptions(),ew=ewOptions();
-    function opts(list,v){return '<option value=""></option>'+list.map(function(p){return '<option value="'+p+'"'+(p===v?' selected':'')+'>'+esc(shortLabel(p))+'</option>';}).join('');}
+    var nsL=[['','']].concat(nsOptions().map(function(p){return [p,esc(shortLabel(p))];})),ewL=[['','']].concat(ewOptions().map(function(p){return [p,esc(shortLabel(p))];}));
+    var LV=[['',''],['P','Pass'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['A+','Ave+'],['A','Ave'],['A-','Ave−']];
+    var ST=[['',''],['C','♣'],['D','♦'],['H','♥'],['S','♠'],['NT','NT']];
+    var DB=[['',''],['X','X'],['XX','XX']];
+    var BY=[['',''],['N','N'],['E','E'],['S','S'],['W','W']];
     $('rows').innerHTML=lines.map(function(r,i){
-      return '<tr data-i="'+i+'"><td><select data-k="ns">'+opts(ns,r.ns)+'</select></td><td><select data-k="ew">'+opts(ew,r.ew)+'</select></td>'+
-      '<td><input data-k="contract" value="'+esc(r.contract)+'" autocapitalize="characters" autocomplete="off" placeholder="4S"></td>'+
-      '<td><select data-k="by"><option value=""></option>'+['N','E','S','W'].map(function(x){return '<option'+(x===r.by?' selected':'')+'>'+x+'</option>';}).join('')+'</select></td>'+
-      '<td><input data-k="result" value="'+esc(r.result)+'" autocomplete="off" placeholder="=" style="max-width:5em"></td>'+
-      '<td class="n" data-sc></td><td><button class="btn small" data-del title="Remove this line">✕</button></td></tr>';
+      var o=pieces(r),play=/^[1-7]$/.test(o.lv);
+      return '<tr data-i="'+i+'"><td>'+sel('ns',nsL,r.ns)+'</td><td>'+sel('ew',ewL,r.ew)+'</td>'+
+        '<td>'+sel('lv',LV,o.lv)+'</td><td>'+sel('st',ST,o.st,play?'':' disabled')+'</td><td>'+sel('db',DB,o.db,play?'':' disabled')+'</td>'+
+        '<td>'+sel('by',BY,r.by,play?'':' disabled')+'</td><td>'+sel('tr',play?trickOpts(o.lv):[['','']],o.tr,play?'':' disabled')+'</td>'+
+        '<td class="n" data-sc></td><td><button class="btn small" data-del title="Remove this line">✕</button></td></tr>';
     }).join('');
     document.querySelectorAll('#rows tr').forEach(function(tr){
       var i=+tr.getAttribute('data-i');
-      tr.querySelectorAll('[data-k]').forEach(function(el){
-        var ev=el.tagName==='SELECT'?'change':'input';
-        el.addEventListener(ev,function(){lines[i][el.getAttribute('data-k')]=el.value;save();refresh();});
+      tr.querySelectorAll('select').forEach(function(el){
+        el.addEventListener('change',function(){
+          var r=lines[i],k=el.getAttribute('data-k');
+          if(k==='ns'||k==='ew'||k==='by'){r[k]=el.value;save();refresh();return;}
+          var o=pieces(r);
+          o[k]=el.value;
+          if(k==='lv'&&!/^[1-7]$/.test(o.lv)){o.st='';o.db='';o.tr='';r.by='';}
+          if(k==='lv'&&/^[1-7]$/.test(o.lv)) o.tr=String(+o.lv+6);   // start on "made exactly"; change it if not
+          r.lv=o.lv;r.st=o.st;r.db=o.db;
+          r.contract=buildContract(o);
+          r.result=/^[1-7]$/.test(o.lv)?o.tr:'';
+          save();
+          if(k==='lv') drawRows(); else refresh();
+        });
       });
       tr.querySelector('[data-del]').onclick=function(){lines.splice(i,1);save();drawRows();};
     });
@@ -396,10 +506,10 @@ function viewEnter(){
   }
   function refresh(){
     document.querySelectorAll('#rows tr').forEach(function(tr){
-      var r=lines[+tr.getAttribute('data-i')],cell=tr.querySelector('[data-sc]'),inp=tr.querySelector('[data-k=contract]');
-      if(!r.contract){cell.textContent='';inp.classList.remove('err');return;}
+      var r=lines[+tr.getAttribute('data-i')],cell=tr.querySelector('[data-sc]');
+      var c=parseContract(r.contract);
+      if(!c||(!c.pass&&!c.adj&&(!r.by||String(r.result).trim()===''))){cell.textContent='';return;}
       var e=evalLine(r,b);
-      inp.classList.toggle('err',!!e.err&&!parseContract(r.contract));
       cell.innerHTML=e.err?'<span class="muted">?</span>':e.adj?esc(e.adj):(e.ns>0?'+':'')+e.ns;
     });
     var p=boardProblems(b);
@@ -439,7 +549,7 @@ function rankTable(g){
     g.rows.map(function(r){var t=r.t;return '<tr><td>'+r.place+'</td><td>'+esc(pairLabel(t.id))+'</td><td class="n">'+t.boards+'</td><td class="n">'+fmt(t.mp)+'</td><td class="n">'+fmt(t.top)+'</td><td class="n"><b>'+t.pct.toFixed(2)+'</b></td></tr>';}).join('')+
     '</tbody></table>';
 }
-function headLine(){return esc(niceDate(S.date))+' · '+(S.move==='mitchell'?'Mitchell, '+S.pairs+' tables':'Howell, '+S.pairs+' pairs')+' · '+S.nBoards+' boards';}
+function headLine(){return esc(niceDate(S.date))+' · '+(S.move==='mitchell'?'Mitchell, '+S.pairs+' tables':S.move==='arrow'?'Mitchell with arrow switch, '+S.pairs+' tables':'Howell, '+S.pairs+' pairs')+' · '+S.nBoards+' boards';}
 function viewResults(){
   var T=totals(),probs=[];
   for(var b=1;b<=S.nBoards;b++){var p=boardProblems(b);if(p.length)probs.push('Board '+b+': '+p.length+' problem'+(p.length>1?'s':''));
@@ -450,8 +560,11 @@ function viewResults(){
   var h=(probs.length?'<div class="card noprint"><div class="warn"><b>Please check before publishing:</b><br>'+probs.map(esc).join('<br>')+'</div></div>':'<div class="card noprint"><div class="ok">Every board has results and no problems were found.</div></div>')+
     head+tables+
     '<div class="card noprint"><h2>Publish the results</h2>'+
-    '<div class="acts" style="margin-top:0"><button class="btn primary" id="share">Share results</button><button class="btn" id="copy">Copy as text</button><button class="btn" id="html">Results web page</button><button class="btn" id="xml">Bridgewebs file</button></div>'+
-    '<p class="help"><b>Share results</b> sends a results page by email, WhatsApp and so on (on phones and tablets). <b>Copy as text</b> is for pasting into an email or message. <b>Results web page</b> saves a page you can upload to your own website or attach to an email. <b>Bridgewebs file</b> saves the standard results file (USEBIO) that Bridgewebs and Pianola accept: see How it works.</p>'+
+    '<div class="acts" style="margin-top:0"><button class="btn primary" id="online">Put on bridgescorer.com (7 days)</button><button class="btn primary" id="emailP">Email the players</button></div>'+
+    '<div id="onlineBox">'+(S.published?onlineBoxHtml():'')+'</div>'+
+    '<p class="help"><b>Put on bridgescorer.com</b> gives you a link to a results page anyone can open for the next 7 days: ideal for home games, holidays and cruises. <b>Email the players</b> opens your email with the results and that link, addressed to every player whose email is in your Club members list.</p>'+
+    '<div class="acts"><button class="btn" id="share">Share results</button><button class="btn" id="copy">Copy as text</button><button class="btn" id="html">Results web page</button><button class="btn" id="xml">Bridgewebs file</button></div>'+
+    '<p class="help"><b>Share results</b> sends a results page by email, WhatsApp and so on (on phones and tablets). <b>Copy as text</b> is for pasting into an email or message. <b>Results web page</b> saves a page you can upload to your own website. <b>Bridgewebs file</b> saves the standard results file (USEBIO) that Bridgewebs and Pianola accept: see How it works.</p>'+
     '<div id="pubmsg"></div>'+
     '<h2 style="margin-top:14px">Print and keep</h2><div class="acts" style="margin-top:0"><button class="btn" id="pr">Print results</button><button class="btn" id="prAll">Print results and every board</button><button class="btn" id="sv">Save session to a file</button><button class="btn" id="csv">Spreadsheet (CSV)</button></div>'+
     '<p class="help">Save session to a file keeps everything, so you can open it again later or on another device.</p></div>'+
@@ -464,6 +577,21 @@ function viewResults(){
   $('csv').onclick=function(){download(fileName('csv'),csv(T),'text/csv');};
   $('html').onclick=function(){download(fileName('html'),resultsPage(),'text/html');msg('Results page saved. Upload it to your website, or attach it to an email.');};
   $('xml').onclick=function(){download(fileName('xml'),usebio(),'application/xml');msg('Bridgewebs file saved. In Bridgewebs go to Administration, then Results, then Upload, and choose this file.');};
+  $('online').onclick=function(){publishOnline(function(err){if(err){msgErr(err);return;}$('onlineBox').innerHTML=onlineBoxHtml();wireOnline();});};
+  wireOnline();
+  $('emailP').onclick=function(){
+    var emails=playerEmails();
+    if(!emails.length){msgErr('No email addresses yet. In Set up, open the Club members list and add an email after each name, like: Mike Smith, mike@example.com');return;}
+    function go(){
+      var subj=(S.event||'Pairs results')+' – '+niceDate(S.date);
+      var body='Hello everyone,\n\nHere are the results'+(S.published?'. The full results, board by board, are here for the next 7 days:\n'+S.published.url:'')+'\n\n'+resultsText();
+      if(body.length>1600&&S.published) body='Hello everyone,\n\nThe results, board by board, are here for the next 7 days:\n'+S.published.url+'\n\n'+topText();
+      location.href='mailto:?bcc='+encodeURIComponent(emails.join(','))+'&subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+      msg('Your email program should open with '+emails.length+' player'+(emails.length===1?'':'s')+' in Bcc. Check it and press Send.');
+    }
+    if(!S.published&&RESULTS_API&&navigator.onLine!==false){publishOnline(function(){ $('onlineBox').innerHTML=S.published?onlineBoxHtml():'';wireOnline();go();});}else go();
+  };
+  function msgErr(t){$('pubmsg').innerHTML='<div class="warn">'+t+'</div>';}
   $('copy').onclick=function(){
     var t=resultsText();
     function done(){msg('Results copied. Paste them into an email or message.');}
@@ -476,6 +604,43 @@ function viewResults(){
     else if(navigator.share){navigator.share({title:title,text:resultsText()}).catch(function(){});}
     else {download(fileName('html'),resultsPage(),'text/html');msg('This device cannot share directly, so the results page has been saved instead. Attach it to an email.');}
   };
+}
+function onlineBoxHtml(){
+  var p=S.published,exp=new Date(p.at+7*864e5);
+  return '<div class="ok" style="margin-top:12px"><b>On bridgescorer.com until '+esc(exp.toLocaleDateString('en-GB',{day:'numeric',month:'long'}))+':</b><br>'+
+    '<a href="'+esc(p.url)+'" target="_blank" rel="noopener" style="word-break:break-all">'+esc(p.url)+'</a>'+
+    '<div class="acts" style="margin-top:8px"><button class="btn small" id="olCopy">Copy link</button><button class="btn small" id="olShare">Share link</button></div>'+
+    (p.sig!==sig(publishData())?'<p class="help" style="color:#8a5c00">Scores have changed since this was put online. Press <b>Put on bridgescorer.com</b> again to update it (you will get a new link).</p>':'')+'</div>';
+}
+function wireOnline(){
+  if(!$('olCopy'))return;
+  $('olCopy').onclick=function(){var u=S.published.url;if(navigator.clipboard)navigator.clipboard.writeText(u).catch(function(){fallbackCopy(u);});else fallbackCopy(u);$('olCopy').textContent='Copied';};
+  $('olShare').onclick=function(){var u=S.published.url;if(navigator.share)navigator.share({title:(S.event||'Pairs results')+' – '+niceDate(S.date),text:'Results: ',url:u}).catch(function(){});else{fallbackCopy(u);$('olShare').textContent='Link copied';}};
+}
+function playerEmails(){
+  var out=[];Object.keys(S.names).forEach(function(k){splitPair(S.names[k]).forEach(function(n){var e=emailOf(n);if(e&&out.indexOf(e)<0)out.push(e);});});return out;
+}
+function topText(){
+  var L=[];groups().forEach(function(g){if(!g.rows.length)return;if(S.move==='mitchell')L.push(g.title);g.rows.slice(0,3).forEach(function(r){L.push(r.place+'  '+pairLabel(r.t.id)+'  '+r.t.pct.toFixed(2)+'%');});L.push('');});
+  return L.join('\n');
+}
+function sig(o){var t=JSON.stringify(o),h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0;}return h;}
+function publishData(){
+  return {v:1,title:S.event||'Pairs results',club:S.club||'',date:S.date,line:headLine().replace(/&middot;|·/g,'·'),move:S.move,
+    groups:groups().map(function(g){return {title:g.title,rows:g.rows.map(function(r){var t=r.t;return [r.place,pairLabel(t.id),t.boards,fmt(t.mp),fmt(t.top),t.pct.toFixed(2)];})};}),
+    boards:(function(){var a=[];for(var b=1;b<=S.nBoards;b++){var sb=scoreBoard(b),rows=sb.rows.filter(function(o){return !o.err;});if(!rows.length)continue;
+      a.push({b:b,d:dealerOf(b),v:vulOf(b),top:fmt(sb.top),rows:rows.sort(function(x,y){return (y.ev.ns||0)-(x.ev.ns||0);}).map(function(o){var r=o.line;
+        return [shortLabel(r.ns),shortLabel(r.ew),r.contract,r.by||'',r.by?(r.result||'='):'',o.ev.adj||String(o.ev.ns),fmt(o.nsMp),fmt(o.ewMp)];})});}return a;})()};
+}
+function publishOnline(cb){
+  if(!RESULTS_API){cb('Online results are not switched on yet.');return;}
+  var b=$('online');if(b){b.disabled=true;b.textContent='Putting results online…';}
+  fetch(RESULTS_API,{method:'POST',body:JSON.stringify(publishData())}).then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok)throw new Error(j&&j.error||'no reply');
+    S.published={id:j.id,url:RESULTS_PAGE+'?r='+j.id,at:Date.now(),sig:sig(publishData())};save();
+    if(b){b.disabled=false;b.textContent='Put on bridgescorer.com (7 days)';}
+    cb(null);
+  }).catch(function(e){if(b){b.disabled=false;b.textContent='Put on bridgescorer.com (7 days)';}cb('Could not reach bridgescorer.com. Check the internet connection and try again. ('+esc(e.message||e)+')');});
 }
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();}
 function resultsText(){
@@ -503,10 +668,10 @@ function resultsPage(){
 function xe(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
 // USEBIO 1.2 results file, as accepted by Bridgewebs, Pianola and the EBU.
 // Pair numbers: Howell pairs keep their numbers; in a Mitchell, N/S pairs are 1..n and E/W pairs n+1..2n.
-function usebioId(id){if(S.move!=='mitchell')return id;var k=+id.slice(1);return String(id[0]==='N'?k:+S.pairs+k);}
+function usebioId(id){if(!isMitch())return id;var k=+id.slice(1);return String(id[0]==='N'?k:+S.pairs+k);}
 function players(id){
   var nm=(S.names[id]||'').trim(),p=nm?nm.split(/\s*(?:&|\/|,|\band\b)\s*/i).filter(Boolean):[];
-  if(p.length===0)p=[S.move==='mitchell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id];
+  if(p.length===0)p=[isMitch()?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id];
   return p.slice(0,2);
 }
 function usebio(){
@@ -561,14 +726,15 @@ function download(name,text,type){var a=document.createElement('a');a.href=URL.c
 function viewHelp(){
   $('main').innerHTML='<div class="card"><h2>How it works</h2>'+
   '<p>Traveller Scorer is for clubs that still play with paper travellers. Copy the travellers in, and it works out every score, the match points and the final percentages.</p>'+
-  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners) or <b>Howell</b> (one set of winners). An arrow-switched Mitchell is scored as a Howell. Enter the number of tables or pairs and boards. Player names are optional. Type the first letters of a name (\'mi\' finds Mike Smith, Mike Jones, Millicent Brown) and pick it from the list. Every new name joins your <b>Club members list</b> on this device, and you can paste your whole membership into that list in one go.</p>'+
-  '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>For each board, copy each line: the two pair numbers, the contract, the declarer and the result. The N/S score appears as you type, so you can check it against the traveller.</p>'+
-  '<ul><li>Contract: <b>4S</b>, <b>3NT</b>, <b>5DX</b> (doubled), <b>4HXX</b> (redoubled), or <b>Pass</b>.</li><li>Result: <b>=</b> for made exactly, <b>+1</b>, <b>-2</b>, or simply the number of tricks taken (<b>10</b>).</li><li>Director\'s adjusted scores: type <b>A</b> (average, 50% each), <b>A+</b> (60% to N/S, 40% to E/W) or <b>A-</b> (40% to N/S, 60% to E/W) in the contract box.</li></ul>'+
+  '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose the movement: <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners), <b>Mitchell with arrow switch</b> (on the last round the pairs swap direction, so there is one set of winners) or <b>Howell</b> (one set of winners). Enter the number of tables or pairs, the number of boards and the <b>boards per round</b>. Player names are optional. Type the first letters of a name (\'mi\' finds Mike Smith, Mike Jones, Millicent Brown) and pick it from the list; every new name joins your <b>Club members list</b> on this device.</p>'+
+  '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>The pair numbers fill themselves in. For a Mitchell with an odd number of tables (3, 5, 7…) the whole movement is filled in for you. For other movements, enter the pairs on one board of each round and the other boards of that round copy them. Always check them against the paper traveller.</p>'+
+  '<p>For each line choose the <b>bid</b> (1 to 7, or Pass), the <b>suit</b>, <b>X</b> if doubled or XX if redoubled, who played it (<b>By</b>) and the <b>tricks</b> they took. The tricks list starts on the number needed to make the contract, marked ✓ made, so you only change it for overtricks or undertricks. The N/S score appears straight away, so you can check it against the traveller.</p>'+
+  '<ul><li><b>Passed out:</b> choose Pass in the Bid box.</li><li>Director\'s adjusted scores: choose <b>Ave</b> (50% each), <b>Ave+</b> (60% to N/S, 40% to E/W) or <b>Ave−</b> (40% to N/S, 60% to E/W) in the Bid box.</li></ul>'+
   '<p>Board buttons turn <b style="color:#1d5b2c">green</b> when complete and <b style="color:#8a5c00">gold</b> when something is missing or looks wrong; the box under the board says what.</p>'+
   '<h2 style="font-size:1.1em">3. Results</h2><p>Match points are worked out board by board: 2 for each pair you beat and 1 for each you tie with. Each pair\'s percentage is their match points divided by the most they could have scored, so pairs who played fewer boards (after a sit-out) are treated fairly. Print the results for the noticeboard, with or without every board, or save a spreadsheet for your website.</p>'+
-  '<h2 style="font-size:1.1em">4. Publish</h2><p><b>Share results</b> (on a phone or tablet) sends a results page by email, WhatsApp or any app. <b>Copy as text</b> gives a short list to paste into a message. <b>Results web page</b> saves a tidy page, with every board, that you can put on your club website or attach to an email.</p>'+
+  '<h2 style="font-size:1.1em">4. Publish</h2><p><b>Put on bridgescorer.com</b> puts the results, board by board, on a Bridge at Sea web page for 7 days and gives you a link to share. <b>Email the players</b> opens your own email program, addressed (in Bcc) to every player in the session whose email is in your Club members list, with the results and the link: just check it and press Send. Perfect for home games, holidays and cruises.</p><p><b>Share results</b> (on a phone or tablet) sends a results page by email, WhatsApp or any app. <b>Copy as text</b> gives a short list to paste into a message. <b>Results web page</b> saves a tidy page, with every board, that you can put on your club website or attach to an email.</p>'+
   '<p><b>Bridgewebs:</b> press <b>Bridgewebs file</b>. Then on your Bridgewebs site, sign in to Administration with the scorer password, choose <b>Results</b>, then <b>Upload Results</b>, and pick the file. It is a standard USEBIO results file, so Pianola accepts it too. In a Mitchell, Bridgewebs numbers the E/W pairs after the N/S pairs (with 6 tables, E/W 1 becomes pair 7).</p>'+
-  '<h2 style="font-size:1.1em">Your data</h2><p>Everything stays on this device; nothing is sent anywhere. Use <b>Save to a file</b> to keep a session or move it to another device. It works without internet once opened, and you can add it to your home screen like an app.</p>'+
+  '<h2 style="font-size:1.1em">Your data</h2><p>Every session is kept on this device automatically: find them under <b>Past sessions</b> in Set up. Nothing leaves the device unless you publish it. Use <b>Save session to a file</b> to move a session to another device. It works without internet once opened, and you can add it to your home screen like an app.</p>'+
   '<p class="muted">Need movement cards or traveller sheets? They are free on the <a href="https://bridgescorer.com/downloads/?utm_source=traveller_scorer&utm_medium=app" target="_blank" rel="noopener">Bridge at Sea Downloads page</a>.</p></div>';
 }
 
