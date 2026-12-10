@@ -351,8 +351,10 @@ function viewSetup(){
   '<div><label for="bpr">Boards per round</label><input id="bpr" type="number" min="1" max="12" value="'+(S.bpr||'')+'" placeholder="e.g. 3" style="width:110px"></div>'+
   '<div><label for="rds">Rounds played</label><input id="rds" type="number" min="1" max="30" value="'+(S.rounds||'')+'" placeholder="all" style="width:110px"></div></div>'+
   '<label for="adj">Boards with an averaged score (Ave, Ave+, Ave−)</label><select id="adj"><option value="tie"'+(S.adjust!=='neuberg'?' selected':'')+'>Other results count the average as a tie (as most club programs do)</option><option value="neuberg"'+(S.adjust==='neuberg'?' selected':'')+'>Neuberg factoring</option></select>'+
+  '<div class="row"><div><label for="sit">Sit-out pair (half table)</label><select id="sit"></select></div></div>'+
+  '<p class="help">With a half table (5½ tables, say), set up the next whole number (6 tables) and choose the missing pair here, usually E/W 6. Boards played one time fewer are scored fairly.</p>'+
   '<p class="help">Rounds played: only needed if you stop early, for example 7 tables playing 6 rounds of 4 boards (28 boards in play, 24 played by each pair).</p>'+
-  '<p class="help" id="nph">'+(S.move!=='howell'?'With a half table (a sit-out), count it as a full table: the missing pair simply has no results.':'With an odd number of pairs, include the sit-out number: that pair simply has no results on the boards it missed.')+'</p>'+
+  '<p class="help" id="nph">'+(S.move!=='howell'?'With a half table, count it as a full table and choose the sit-out pair below.':'With an odd number of pairs, add one more pair and choose it as the sit-out pair below.')+'</p>'+
   '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Player names (optional)</summary>'+
   '<p class="help">Type the first letters of a name and pick it from the list. New names are added to your club members list on this device.</p><div id="names" class="pairnames"></div></details>'+
   '<details class="members" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold" id="memSum">Club members list</summary>'+
@@ -390,6 +392,8 @@ function viewSetup(){
     $('memSum').textContent='Club members list ('+kn.length+')';
     if(document.activeElement!==$('memList')) $('memList').value=memberEntries().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(e){return e.email?e.name+', '+e.email:e.name;}).join('\n');
     $('npl').textContent=mv!=='howell'?'Number of tables':'Number of pairs';
+    var cur=$('sit').value||S.sitout||'';
+    $('sit').innerHTML='<option value="">None</option>'+a.filter(function(id){return id[0]!=='T';}).map(function(id){return '<option value="'+id+'"'+(id===cur?' selected':'')+'>'+(mv!=='howell'?(id[0]==='N'?'N/S ':'E/W ')+id.slice(1):'Pair '+id)+'</option>';}).join('');
   }
   names();
   $('memSave').onclick=function(){
@@ -402,10 +406,11 @@ function viewSetup(){
     var np=+$('np').value,nb=+$('nb').value;
     if(!(np>=2&&np<=30)){alert('Please enter between 2 and 30.');return;}
     if(!(nb>=1&&nb<=36)){alert('Please enter between 1 and 36 boards.');return;}
-    S.event=$('ev').value.trim();S.date=$('dt').value;S.club=$('club').value.trim();
+    S.event=$('ev').value.trim();S.date=$('dt').value;var oldSit=S.sitout;S.club=$('club').value.trim();
     var bpr=+$('bpr').value||0;if(bpr&&nb%bpr){alert('The boards should divide exactly into rounds: for example 18 boards at 3 per round.');return;}
-    S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;S.bpr=bpr||0;S.rounds=+$('rds').value||0;S.adjust=$('adj').value;
+    S.move=document.querySelector('input[name=mv]:checked').value;S.pairs=np;S.nBoards=nb;S.bpr=bpr||0;S.rounds=+$('rds').value||0;S.adjust=$('adj').value;S.sitout=$('sit').value||'';
     S.boards=[];for(var b=1;b<=nb;b++)S.boards.push(b);
+    if(S.sitout) Object.keys(S.results).forEach(function(k){S.results[k]=(S.results[k]||[]).filter(function(r){return r.contract||(r.ns!==S.sitout&&r.ew!==S.sitout);});});
     var tmp={};document.querySelectorAll('#names input.pl').forEach(function(x){var id=x.getAttribute('data-id');tmp[id]=tmp[id]||['',''];tmp[id][+x.getAttribute('data-n')]=x.value.trim();});
     Object.keys(tmp).forEach(function(id){var v=tmp[id].filter(Boolean).join(' & ');if(v)S.names[id]=v;else delete S.names[id];});
     rememberNames(Object.keys(S.names).map(function(k){return S.names[k];}));
@@ -428,19 +433,27 @@ function suitHtml(t){
 // ---- which pairs play each board (to fill in the pair numbers for the scorer) ----
 function mod(a,n){return ((a%n)+n)%n;}
 // Standard Mitchell with an odd number of tables: N/S stay, E/W move up one table, boards move down one.
+// Even number of tables: a skip Mitchell (E/W skip a table half way), played over one round fewer than tables.
+function fullRounds(){var n=+S.pairs;return isMitch()&&n%2===0?n-1:n;}
 function mitchellLines(b){
   var n=+S.pairs,bpr=+S.bpr;
-  if(!isMitch()||!bpr||n%2===0||S.nBoards!==n*bpr) return null;
-  var k=Math.floor((b-1)/bpr),out=[];
-  var R=Math.min(n,+S.rounds||n);
+  if(!isMitch()||!bpr||S.nBoards!==n*bpr) return null;
+  var k=Math.floor((b-1)/bpr),out=[],even=n%2===0;
+  var R=Math.min(fullRounds(),+S.rounds||fullRounds());
   for(var r=0;r<R;r++){
-    var t=mod(k-r,n)+1,e=mod(t-1-r,n)+1;
+    var t=mod(k-r,n)+1,e=mod(t-1-r-(even&&r>=n/2?1:0),n)+1;
     var line={t:t,ns:'N'+t,ew:'E'+e};
     if(S.move==='arrow'&&r===R-1) line={t:t,ns:'E'+e,ew:'N'+t};   // last round arrow-switched
     out.push(line);
   }
   out.sort(function(x,y){return x.t-y.t;});
-  return out.map(function(l){return {ns:l.ns,ew:l.ew};});
+  return out.map(function(l){return {ns:l.ns,ew:l.ew};}).filter(function(l){return !S.sitout||(l.ns!==S.sitout&&l.ew!==S.sitout);});
+}
+// How many results each board should have.
+function wantFor(b){
+  var m=mitchellLines(b);if(m)return m.length;
+  var base=+S.rounds||(isMitch()?fullRounds():Math.floor(S.pairs/2));
+  return Math.max(1,base-(S.sitout?1:0));
 }
 // Otherwise copy the pairs from another board of the same round, which goes round the room with it.
 function sameSetLines(b){
@@ -449,7 +462,7 @@ function sameSetLines(b){
   for(var k=first;k<first+bpr;k++){
     if(k===b)continue;
     var L=(S.results[k]||[]).filter(function(r){return r.ns&&r.ew;});
-    if(L.length) return L.map(function(r){return {ns:r.ns,ew:r.ew};});
+    if(L.length) return L.map(function(r){return {ns:r.ns,ew:r.ew};}).filter(function(l){return !S.sitout||(l.ns!==S.sitout&&l.ew!==S.sitout);});
   }
   return null;
 }
@@ -550,7 +563,7 @@ function viewEnter(){
   if(!S.results[b]) S.results[b]=[];
   var filled=autoFill(b);if(filled)save();
   var lines=S.results[b];
-  var want=+S.rounds||(isMitch()?+S.pairs:Math.floor(S.pairs/2));
+  var want=wantFor(b);
   while(lines.length<Math.max(want,1)) lines.push({ns:'',ew:'',contract:'',by:'',result:''});
   var h='<div class="card"><h2>Enter travellers</h2><p class="help">Pick a board, then copy each line of its traveller: the contract, who played it and the number of tricks they took. '+
   (S.bpr?'The pair numbers fill themselves in from the movement'+(mitchellLines(b)?'':' once you have entered them for one board of each round')+'; check them against the traveller. ':'Tip: enter <b>Boards per round</b> in Set up and the pair numbers fill themselves in. ')+'Everything is saved as you go.</p>'+
@@ -638,7 +651,7 @@ function viewEnter(){
     var h2='';
     for(var k=1;k<=S.nBoards;k++){
       var L=(S.results[k]||[]).filter(function(r){return r.contract&&r.ns&&r.ew;}).length;
-      var cls=L===0?'':(boardProblems(k).length||L<want?'part':'done');
+      var cls=L===0?'':(boardProblems(k).length||L<wantFor(k)?'part':'done');
       h2+='<button data-b="'+k+'" class="'+cls+(k===b?' on':'')+'" title="'+L+' result'+(L===1?'':'s')+'">'+k+'</button>';
     }
     $('blist').innerHTML=h2;
@@ -682,7 +695,7 @@ function qeApply(text){
   if(o.board&&o.board>=1&&o.board<=S.nBoards&&o.board!==curBoard){curBoard=o.board;if(!S.results[curBoard])S.results[curBoard]=[];autoFill(curBoard);}
   if(o.lv===undefined){qeSay(o.board?'Board '+curBoard+'.':'Could not understand “'+esc(text)+'”. Try 4sn11, or speak: four spades by north, eleven tricks.');render(true);return;}
   var b=curBoard;if(!S.results[b])S.results[b]=[];autoFill(b);
-  var lines=S.results[b],want=+S.rounds||(isMitch()?+S.pairs:Math.floor(S.pairs/2));
+  var lines=S.results[b],want=wantFor(b);
   while(lines.length<Math.max(want,1))lines.push({ns:'',ew:'',contract:'',by:'',result:''});
   var nsId=o.ns?(isMitch()?'N'+o.ns:String(o.ns)):'',ewId=o.ew?(isMitch()?'E'+o.ew:String(o.ew)):'';
   var idx=-1;
@@ -899,7 +912,7 @@ function viewHelp(){
   $('main').innerHTML='<div class="card"><h2>How it works</h2>'+
   '<p>Traveller Scorer is for clubs that still play with paper travellers. Copy the travellers in, and it works out every score, the match points and the final percentages.</p>'+
   '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose the movement: <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners), <b>Mitchell with arrow switch</b> (on the last round the pairs swap direction, so there is one set of winners) or <b>Howell</b> (one set of winners). Enter the number of tables or pairs, the number of boards and the <b>boards per round</b>. Player names are optional, entered table by table as people sit down. Type the first letters of a name (\'mi\' finds Mike Smith, Mike Jones, Millicent Brown) and pick it from the list; every new name joins your <b>Club members list</b> on this device. Once a player is chosen, the partner box offers their <b>usual partners</b> first.</p>'+
-  '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>The pair numbers fill themselves in. For a Mitchell with an odd number of tables (3, 5, 7…) the whole movement is filled in for you. For other movements, enter the pairs on one board of each round and the other boards of that round copy them. Always check them against the paper traveller.</p>'+
+  '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>The pair numbers fill themselves in. For a Mitchell the whole movement is filled in for you: an odd number of tables (3, 5, 7…) plays the normal Mitchell, an even number (4, 6, 8…) the skip Mitchell, where E/W skip a table half way. For a half table (5½ tables, say), set up 6 tables and choose the sit-out pair in Set up. For other movements, enter the pairs on one board of each round and the other boards of that round copy them. Always check them against the paper traveller.</p>'+
   '<p>For each line choose the <b>bid</b> (1 to 7, or Pass), the <b>suit</b>, <b>X</b> if doubled or XX if redoubled, who played it (<b>By</b>) and the <b>tricks</b> they took. The tricks list starts on the number needed to make the contract, marked ✓ made, so you only change it for overtricks or undertricks. The N/S score appears straight away, so you can check it against the traveller.</p>'+
   '<h2 style="font-size:1.1em">Quick entry: the fastest way</h2><p>Type each result in the <b>Quick entry</b> box and press Enter: bid, suit, X, declarer, tricks, all in one go. <b>4sn11</b> is 4♠ by North, 11 tricks; <b>3ntxe9</b> is 3NT doubled by East, 9 tricks; <b>2hw-1</b> is 2♥ by West, one down; <b>4hs=</b> is made exactly; <b>pass</b> and <b>ave</b> work too. Each result fills the next empty line, and when a board is complete it moves on to the next board by itself. <b>Undo</b> takes back the last one.</p>'+
   '<p><b>Speak:</b> press 🎤 Speak and read the travellers aloud: <i>“four spades by north, eleven tricks”</i>, <i>“three no trumps doubled by east, one off”</i>, <i>“two hearts by west making”</i>, <i>“passed out”</i>. You can also say <i>“board five”</i>, or name the pairs (<i>“north south three, east west six, …”</i>) to fill a particular line. Say <i>“undo”</i> to take back the last one. Speech works in Chrome, Edge and Safari and needs an internet connection; a quiet corner helps.</p>'+
