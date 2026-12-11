@@ -641,9 +641,9 @@ function viewEnter(){
   (S.bpr?'The pair numbers fill themselves in from the movement'+(mitchellLines(b)?'':' once you have entered them for one board of each round')+'; check them against the traveller. ':'Tip: enter <b>Boards per round</b> in Set up and the pair numbers fill themselves in. ')+'Everything is saved as you go.</p>'+
   '<div class="boards" id="blist"></div>'+
   '<h2 style="margin-top:6px">Board '+b+' <span class="muted" style="font-size:.75em;font-family:Arial">Dealer '+dealerOf(b)+' · <span class="vul">Vul: '+vulOf(b)+'</span></span></h2>'+
-  '<div class="qe noprint"><div class="qerow"><input id="qe" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Quick entry: 4sn11 · 3ntxe9 · 2hw-1 · pass">'+
+  '<div class="qe noprint"><div class="qerow"><input id="qe" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type results, e.g.  2hn8  3ntw9  4sn10">'+
   '<button class="btn small" id="qeGo">Enter</button><button class="btn small'+(QE.mic?' miclive':'')+'" id="mic" title="Speak the results">🎤 '+(QE.mic?'Listening…':'Speak')+'</button><button class="btn small" id="qeUndo" title="Clear the last line entered">Undo</button></div>'+
-  '<div id="qeMsg" class="help">'+(QE.msg||'Fills the next empty line, then moves to the next board when this one is complete.')+'</div></div>'+
+  '<div id="qeMsg" class="help">'+(QE.msg||'Each result is <b>bid, suit, declarer, tricks</b> with no spaces: <b>4sn10</b> = 4♠ by North, 10 tricks. Add <b>x</b> if doubled (<b>3ntxe9</b>). Type one result, or a whole board separated by spaces, then press Enter. Also: <b>pass</b>, <b>ave</b>.')+'</div></div>'+
   '<table class="entry"><thead><tr><th>N/S</th><th>E/W</th><th>Bid</th><th>Suit</th><th>X</th><th>By</th><th>Tricks</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
   '<div id="bprob"></div>'+
   '<div class="acts"><button class="btn small" id="addL">+ Add a line</button>'+((mitchellLines(b)||sameSetLines(b))?'<button class="btn small" id="refill" title="Put the pair numbers back as the movement says">↻ Pair numbers from the movement</button>':'')+'</div>'+
@@ -660,8 +660,8 @@ function viewEnter(){
     lines.slice(f.length).forEach(function(r){if(r.contract)out.push(r);});
     S.results[b]=out;save();render(true);
   };
-  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!$('qe').value.trim()){if(boardDone(curBoard)&&curBoard<S.nBoards){curBoard++;qeSay('Board '+curBoard+'.');render(true);}return;}qeApply($('qe').value);}});
-  $('qeGo').onclick=function(){qeApply($('qe').value);};
+  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!$('qe').value.trim()){if(boardDone(curBoard)&&curBoard<S.nBoards){curBoard++;qeSay('Board '+curBoard+'.');render(true);}return;}qeApplyMany($('qe').value);}});
+  $('qeGo').onclick=function(){qeApplyMany($('qe').value);};
   $('qeUndo').onclick=function(){qeApply('undo');};
   $('mic').onclick=toggleMic;
   if(!(window.SpeechRecognition||window.webkitSpeechRecognition)) $('mic').style.display='none';
@@ -764,6 +764,16 @@ function rankTable(g){
 function headLine(){return esc(niceDate(S.date))+' · '+(S.move==='mitchell'?'Mitchell, '+S.pairs+' tables':S.move==='arrow'?'Mitchell with arrow switch, '+S.pairs+' tables':'Howell, '+S.pairs+' pairs')+' · '+S.nBoards+' boards';}
 function boardDone(b){var L=S.results[b]||[];return L.filter(function(x){return x.contract;}).length>=wantFor(b);}
 function qeSay(t){QE.msg=t;var m=$('qeMsg');if(m)m.innerHTML=t;}
+// Several results typed on one line ("2hn8 3ntw9 4sn10"): enter them one after another.
+function qeOne(t){return /^([1-7])(nt|n|s|h|d|c)(xx|x)?([nesw])(=|[+-]\d{1,2}|\d{1,2})?$/i.test(t)||/^(pass|ave|av)(\+\+|--|\+|-)?$/i.test(t);}
+function qeApplyMany(text){
+  var parts=String(text||'').trim().split(/[\s,;]+/).filter(Boolean);
+  if(parts.length<2||!parts.every(qeOne)){qeApply(text);return;}
+  var startBoard=boardDone(curBoard)&&curBoard<S.nBoards?curBoard+1:curBoard;
+  parts.forEach(function(t){qeApply(t);});
+  var m=$('qeMsg');if(m)m.innerHTML='<b>'+parts.length+' results entered'+(curBoard!==startBoard?' (boards '+startBoard+' to '+curBoard+')':'')+'.</b> '+QE.msg;
+  QE.msg=m?m.innerHTML:QE.msg;
+}
 function qeApply(text){
   var o=qeParse(text);
   if(QE.mic&&!o.cmd&&o.lv===undefined&&o.board===undefined){qeSay('Heard “'+esc(text)+'” but could not understand it. Try: four spades by north, eleven tricks.');return;}
@@ -996,7 +1006,7 @@ function viewHelp(){
   '<h2 style="font-size:1.1em">1. Set up</h2><p>Choose the movement: <b>Mitchell</b> (N/S pairs stay N/S, so there are two sets of winners), <b>Mitchell with arrow switch</b> (on the last round the pairs swap direction, so there is one set of winners) or <b>Howell</b> (one set of winners). Enter the number of tables or pairs, the number of boards and the <b>boards per round</b>. Player names are optional, entered table by table as people sit down. Type the first letters of a name (\'mi\' finds Mike Smith, Mike Jones, Millicent Brown) and pick it from the list; every new name joins your <b>Club members list</b> on this device. Once a player is chosen, the partner box offers their <b>usual partners</b> first.</p>'+
   '<h2 style="font-size:1.1em">2. Enter travellers</h2><p>The pair numbers fill themselves in. For a Mitchell the whole movement is filled in for you: an odd number of tables (3, 5, 7…) plays the normal Mitchell, an even number (4, 6, 8…) either the share-and-relay Mitchell (tables 1 and the last share a set of boards, with a relay stand half way) or the skip Mitchell (E/W skip a table half way): choose which in Set up. For a half table (5½ tables, say), set up 6 tables and choose <b>E/W sit-out</b> or <b>N/S sit-out</b> in the Half table box in Set up. For other movements, enter the pairs on one board of each round and the other boards of that round copy them. Always check them against the paper traveller.</p>'+
   '<p>For each line choose the <b>bid</b> (1 to 7, or Pass), the <b>suit</b>, <b>X</b> if doubled or XX if redoubled, who played it (<b>By</b>) and the <b>tricks</b> they took. The tricks list starts on the number needed to make the contract, marked ✓ made, so you only change it for overtricks or undertricks. The N/S score appears straight away, so you can check it against the traveller.</p>'+
-  '<h2 style="font-size:1.1em">Quick entry: the fastest way</h2><p>Type each result in the <b>Quick entry</b> box and press Enter: bid, suit, X, declarer, tricks, all in one go. <b>4sn11</b> is 4♠ by North, 11 tricks; <b>3ntxe9</b> is 3NT doubled by East, 9 tricks; <b>2hw-1</b> is 2♥ by West, one down; <b>4hs=</b> is made exactly; <b>pass</b> and <b>ave</b> work too. Each result fills the next empty line, and when a board is complete it moves on to the next board by itself. <b>Undo</b> takes back the last one.</p>'+
+  '<h2 style="font-size:1.1em">Quick entry: the fastest way</h2><p>Type each result in the <b>Quick entry</b> box and press Enter: bid, suit, X, declarer, tricks, all in one go. <b>4sn11</b> is 4♠ by North, 11 tricks; <b>3ntxe9</b> is 3NT doubled by East, 9 tricks; <b>2hw-1</b> is 2♥ by West, one down; <b>4hs=</b> is made exactly; <b>pass</b> and <b>ave</b> work too. You can type one result at a time, or a whole board on one line separated by spaces (<b>2hs5 2he6 2dn8 1nte7 2sw6</b>). Each result fills the next empty line. When a board is complete it stays on screen for you to check: press Enter, or just type the next board’s results, to move on. <b>Undo</b> takes back the last one.</p>'+
   '<p><b>Speak:</b> press 🎤 Speak and read the travellers aloud: <i>“four spades by north, eleven tricks”</i>, <i>“three no trumps doubled by east, one off”</i>, <i>“two hearts by west making”</i>, <i>“passed out”</i>. You can also say <i>“board five”</i>, or name the pairs (<i>“north south three, east west six, …”</i>) to fill a particular line. Say <i>“undo”</i> to take back the last one. Speech works in Chrome, Edge and Safari and needs an internet connection; a quiet corner helps.</p>'+
   '<ul><li><b>Passed out:</b> choose Pass in the Bid box.</li><li>Director\'s adjusted scores, for example when a slow table does not play a board: in the Bid box choose <b>Ave 50/50</b>, <b>Ave+ N/S</b> (60% to N/S, 40% to E/W), <b>Ave+ E/W</b> (40% to N/S, 60% to E/W), <b>Ave+ both</b> (60% each, when neither pair was at fault) or <b>Ave− both</b> (40% each, when both were at fault). In quick entry type <b>ave</b>, <b>ave+</b>, <b>ave-</b>, <b>ave++</b> or <b>ave--</b>.</li></ul>'+
   '<p>Board buttons turn <b style="color:#1d5b2c">green</b> when complete and <b style="color:#8a5c00">gold</b> when something is missing or looks wrong; the box under the board says what.</p>'+
