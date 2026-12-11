@@ -660,7 +660,7 @@ function viewEnter(){
     lines.slice(f.length).forEach(function(r){if(r.contract)out.push(r);});
     S.results[b]=out;save();render(true);
   };
-  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();qeApply($('qe').value);}});
+  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!$('qe').value.trim()){if(boardDone(curBoard)&&curBoard<S.nBoards){curBoard++;qeSay('Board '+curBoard+'.');render(true);}return;}qeApply($('qe').value);}});
   $('qeGo').onclick=function(){qeApply($('qe').value);};
   $('qeUndo').onclick=function(){qeApply('undo');};
   $('mic').onclick=toggleMic;
@@ -762,6 +762,7 @@ function rankTable(g){
     '</tbody></table>';
 }
 function headLine(){return esc(niceDate(S.date))+' · '+(S.move==='mitchell'?'Mitchell, '+S.pairs+' tables':S.move==='arrow'?'Mitchell with arrow switch, '+S.pairs+' tables':'Howell, '+S.pairs+' pairs')+' · '+S.nBoards+' boards';}
+function boardDone(b){var L=S.results[b]||[];return L.filter(function(x){return x.contract;}).length>=wantFor(b);}
 function qeSay(t){QE.msg=t;var m=$('qeMsg');if(m)m.innerHTML=t;}
 function qeApply(text){
   var o=qeParse(text);
@@ -776,6 +777,7 @@ function qeApply(text){
   if(o.board&&o.board>=1&&o.board<=S.nBoards&&o.board!==curBoard){curBoard=o.board;if(!S.results[curBoard])S.results[curBoard]=[];autoFill(curBoard);}
   if(o.lv===undefined){qeSay(o.board?'Board '+curBoard+'.':'Could not understand “'+esc(text)+'”. Try 4sn11, or speak: four spades by north, eleven tricks.');render(true);return;}
   var b=curBoard;if(!S.results[b])S.results[b]=[];autoFill(b);
+  if(!o.ns&&!o.ew&&boardDone(b)&&b<S.nBoards){b=++curBoard;if(!S.results[b])S.results[b]=[];autoFill(b);}   // finished board: the next result belongs to the next board
   var lines=S.results[b],want=wantFor(b);
   while(lines.length<Math.max(want,1))lines.push({ns:'',ew:'',contract:'',by:'',result:''});
   var nsId=o.ns?(isMitch()?'N'+o.ns:String(o.ns)):'',ewId=o.ew?(isMitch()?'E'+o.ew:String(o.ew)):'';
@@ -793,8 +795,7 @@ function qeApply(text){
   var e=evalLine(r,b),sc=e.err?'?':e.adj?e.adj:(e.ns>0?'+':'')+e.ns;
   var desc=play?o.lv+suitSym(o.st)+(r.db?' '+r.db:'')+' by '+o.by+', '+o.tr+' tricks':o.lv==='P'?'Passed out':o.lv;
   var done=lines.filter(function(x){return x.contract;}).length>=want;
-  qeSay('✓ Board '+b+', '+esc(shortLabel(r.ns)||'?')+' v '+esc(shortLabel(r.ew)||'?')+': '+desc+' = <b>'+sc+'</b>'+(done&&b<S.nBoards?' · board complete, now board '+(b+1):''));
-  if(done&&b<S.nBoards){curBoard=b+1;}
+  qeSay('✓ Board '+b+', '+esc(shortLabel(r.ns)||'?')+' v '+esc(shortLabel(r.ew)||'?')+': '+desc+' = <b>'+sc+'</b>'+(done?(b<S.nBoards?'<br><b>Board '+b+' is complete.</b> Check the lines below, then press <b>Enter</b> for board '+(b+1)+' (or just type its first result).':'<br><b>That was the last board.</b> Check it, then press See results.'):''));
   render(true);
 }
 function suitSym(st){return {C:'♣',D:'<span style="color:#c0392b">♦</span>',H:'<span style="color:#c0392b">♥</span>',S:'♠',NT:'NT'}[st]||'';}
