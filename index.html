@@ -44,7 +44,11 @@ td.n,th.n{text-align:right}
 .boards button.part{background:#fff6dc;border-color:var(--gold)}
 .boards button.on{outline:3px solid var(--navy)}
 .entry td input{width:100%}
-.entry td select{width:100%;min-width:3.2em}
+.entry{table-layout:fixed}
+.entry th:nth-child(1),.entry th:nth-child(2){width:5.4em}.entry th:nth-child(3){width:5.2em}.entry th:nth-child(4){width:4.2em}.entry th:nth-child(5){width:3.6em}.entry th:nth-child(6){width:3.6em}.entry th:nth-child(7){width:7.6em}.entry th:nth-child(8){width:5em}.entry th:nth-child(9){width:2.6em}
+.entry td select{width:100%;min-width:0;padding-left:4px;padding-right:2px}
+.entry [data-k=ns],.entry [data-k=ew]{font-weight:bold;font-size:1.05em}
+.entry [data-k=st]{font-size:1.25em}
 .entry select:disabled{background:#f3f3f3;color:#aaa}
 .entry select.red{color:#c0392b;font-weight:bold}.entry select.blk{color:#000;font-weight:bold}
 .entry select option{color:#1d2533;font-weight:normal}
@@ -361,7 +365,7 @@ function viewSetup(){
   '<p class="help">Rounds played: only needed if you stop early, for example 7 tables playing 6 rounds of 4 boards (28 boards in play, 24 played by each pair).</p>'+
   '<p class="help" id="nph"></p>'+
   '<details style="margin-top:12px"'+(Object.keys(S.names).length?' open':'')+'><summary style="cursor:pointer;font-weight:bold">Player names (optional)</summary>'+
-  '<p class="help">Type the first letters of a name and pick it from the list. New names are added to your club members list on this device.</p><div id="names" class="pairnames"></div></details>'+
+  '<p class="help">Type the first letters of a name and pick it from the list. New names are added to your club members list on this device.</p><div id="names" class="pairnames"></div><div id="dupWarn"></div></details>'+
   '<details class="members" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold" id="memSum">Club members list</summary>'+
   '<p class="help">One name per line. You can paste your whole membership list here. To email results to players, add their email after the name: <b>Mike Smith, mike@example.com</b>. Kept on this device only.</p><textarea id="memList"></textarea>'+
   '<div class="acts" style="margin-top:8px"><button class="btn small" id="memSave" type="button">Save list</button></div></details>'+
@@ -385,6 +389,16 @@ function viewSetup(){
   document.querySelectorAll('[data-delete]').forEach(function(x){x.onclick=function(){var id=x.getAttribute('data-delete'),m=sessions(),o=m[id];
     if(!confirm('Delete "'+(o.event||'Pairs session')+'" of '+niceDate(o.date)+' from this device?'))return;
     delete m[id];storeSessions(m);if(id===S.id){S=blank();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}render();};});
+  // Shows at once if a player has been put in two pairs.
+  function checkDups(){
+    var boxes=[].slice.call(document.querySelectorAll('#names input.pl')),by={};
+    boxes.forEach(function(x){x.classList.remove('err');var v=x.value.trim().toLowerCase();if(v){(by[v]=by[v]||[]).push(x);}});
+    var msgs=[];
+    Object.keys(by).forEach(function(k){var L=by[k];if(L.length<2)return;
+      L.forEach(function(x){x.classList.add('err');});
+      msgs.push(esc(L[0].value.trim())+' is in '+L.map(function(x){var id=x.getAttribute('data-id');return (id[0]==='N'?'N/S ':id[0]==='E'?'E/W ':'Pair ')+id.replace(/^[NE]/,'');}).join(' and '));});
+    var w=$('dupWarn');if(w)w.innerHTML=msgs.length?'<div class="warn">'+msgs.join('<br>')+'. Please correct the names.</div>':'';
+  }
   function names(){
     var mv=document.querySelector('input[name=mv]:checked').value,n=+$('np').value||0,a=[];
     // Mitchell: by table, as people sit down (N/S t and E/W t start at table t). Howell: by pair number.
@@ -395,11 +409,13 @@ function viewSetup(){
       '<td><input class="pl" data-id="'+id+'" data-n="0" autocomplete="off" value="'+esc(pn[0]||'')+'" placeholder="Player"></td>'+
       '<td><input class="pl" data-id="'+id+'" data-n="1" autocomplete="off" value="'+esc(pn[1]||'')+'" placeholder="Partner"></td></tr>';}).join('')+'</table>';
     document.querySelectorAll('input.pl').forEach(function(x){
-      x.addEventListener('input',function(){acShow(x);});
+      x.addEventListener('input',function(){acShow(x);checkDups();});
+      x.addEventListener('blur',function(){setTimeout(checkDups,200);});
       x.addEventListener('focus',function(){if(!x.value.trim())acShow(x);});
       x.addEventListener('keydown',acKeys);
       x.addEventListener('blur',function(){setTimeout(acClose,150);});
     });
+    setTimeout(checkDups,0);
     var kn=savedNames();
     $('memSum').textContent='Club members list ('+kn.length+')';
     if(document.activeElement!==$('memList')) $('memList').value=memberEntries().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(e){return e.email?e.name+', '+e.email:e.name;}).join('\n');
@@ -630,11 +646,20 @@ function viewEnter(){
   '<div id="qeMsg" class="help">'+(QE.msg||'Fills the next empty line, then moves to the next board when this one is complete.')+'</div></div>'+
   '<table class="entry"><thead><tr><th>N/S</th><th>E/W</th><th>Bid</th><th>Suit</th><th>X</th><th>By</th><th>Tricks</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
   '<div id="bprob"></div>'+
-  '<div class="acts"><button class="btn small" id="addL">+ Add a line</button></div>'+
+  '<div class="acts"><button class="btn small" id="addL">+ Add a line</button>'+((mitchellLines(b)||sameSetLines(b))?'<button class="btn small" id="refill" title="Put the pair numbers back as the movement says">↻ Pair numbers from the movement</button>':'')+'</div>'+
   '<div class="acts"><button class="btn" id="prev">◀ Board '+(b>1?b-1:S.nBoards)+'</button><button class="btn primary" id="next">Board '+(b<S.nBoards?b+1:1)+' ▶</button><button class="btn gold" id="toRes">See results</button></div></div>';
   $('main').innerHTML=h;
   drawBoardList();drawRows();
   $('addL').onclick=function(){lines.push({ns:'',ew:'',contract:'',by:'',result:''});save();drawRows();};
+  if($('refill'))$('refill').onclick=function(){
+    var f=mitchellLines(b)||sameSetLines(b);if(!f)return;
+    var has=lines.some(function(r){return r.contract;});
+    if(has&&!confirm('Put the pair numbers on board '+b+' back as the movement says? The contracts already entered stay on their lines, so check them against the traveller afterwards.'))return;
+    var keep=lines.filter(function(r){return r.contract;});
+    var out=f.map(function(l,i){var r=lines[i]&&lines[i].contract?lines[i]:{contract:'',by:'',result:''};r.ns=l.ns;r.ew=l.ew;return r;});
+    lines.slice(f.length).forEach(function(r){if(r.contract)out.push(r);});
+    S.results[b]=out;save();render(true);
+  };
   $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();qeApply($('qe').value);}});
   $('qeGo').onclick=function(){qeApply($('qe').value);};
   $('qeUndo').onclick=function(){qeApply('undo');};
@@ -648,13 +673,13 @@ function viewEnter(){
   function sel(k,list,v,extra){return '<select data-k="'+k+'"'+(extra||'')+'>'+list.map(function(o){var val=o[0],lab=o[1];return '<option value="'+esc(val)+'"'+(String(val)===String(v)?' selected':'')+(o[2]?' style="'+o[2]+'"':'')+'>'+lab+'</option>';}).join('')+'</select>';}
   function trickOpts(lv,cur){
     var L=+lv,o=[['','']];
-    for(var t=13;t>=0;t--){var d=t-(L+6);o.push([t,t+(d===0?'  ✓ made':d>0?'  (+'+d+')':'  ('+d+')'),d===0?'font-weight:bold;background:#e7f3ea':'']);}
+    for(var t=13;t>=0;t--){var d=t-(L+6);o.push([t,t+(d===0?' ✓ made':d>0?' (+'+d+')':' ('+d+')'),d===0?'font-weight:bold;background:#e7f3ea':'']);}
     return o;
   }
   function drawRows(){
     var nsL=[['','']].concat(nsOptions().map(function(p){return [p,esc(shortLabel(p))];})),ewL=[['','']].concat(ewOptions().map(function(p){return [p,esc(shortLabel(p))];}));
     var LV=[['',''],['P','Pass'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['A','Ave 50/50'],['A+','Ave+ N/S (60/40)'],['A-','Ave+ E/W (40/60)'],['A++','Ave+ both (60/60)'],['A--','Ave− both (40/40)']];
-    var ST=[['',''],['C','♣ Clubs','color:#000'],['D','♦ Diamonds','color:#c0392b'],['H','♥ Hearts','color:#c0392b'],['S','♠ Spades','color:#000'],['NT','NT','color:#0a1628']];
+    var ST=[['',''],['C','♣','color:#000'],['D','♦','color:#c0392b'],['H','♥','color:#c0392b'],['S','♠','color:#000'],['NT','NT','color:#0a1628']];
     var DB=[['',''],['X','X'],['XX','XX']];
     var BY=[['',''],['N','N'],['E','E'],['S','S'],['W','W']];
     $('rows').innerHTML=lines.map(function(r,i){
