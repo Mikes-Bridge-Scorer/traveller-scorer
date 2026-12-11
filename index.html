@@ -369,11 +369,18 @@ function viewSetup(){
   '<div class="acts"><button class="btn primary" id="go">'+(S.boards.length?'Save and enter travellers':'Start entering travellers')+'</button>'+
   '<button class="btn" id="newS">New session</button><button class="btn" id="openF">Open a saved file</button><input type="file" id="file" accept=".json,application/json" style="display:none"></div></div>';
   var ps=sessions(),ids=Object.keys(ps).sort(function(a,b){return String(ps[b].date+ps[b].saved).localeCompare(String(ps[a].date+ps[a].saved));});
-  h+='<div class="card"><h2>Past sessions</h2>'+(ids.length?'<p class="help" style="margin-top:0">Every session is kept on this device. Open one to check a score, print it again or publish it.</p><table>'+
+  h+='<div class="card"><h2>Past sessions</h2>'+(ids.length?'<p class="help" style="margin-top:0">Every session is kept on this device. <b>Same set-up</b> starts tonight’s session with the same event, movement, tables and boards, ready for the new names. <b>Open</b> one to check a score, print it again or publish it.</p><table>'+
     ids.map(function(id){var o=ps[id],n=0;Object.keys(o.results||{}).forEach(function(k){n+=(o.results[k]||[]).filter(function(r){return r.contract;}).length;});
       return '<tr><td>'+esc(niceDate(o.date))+'</td><td><b>'+esc(o.event||'Pairs session')+'</b>'+(id===S.id?' <span class="muted">(open now)</span>':'')+'</td><td class="muted">'+(o.move!=='howell'?o.pairs+' tables':o.pairs+' pairs')+' · '+n+' results</td>'+
-      '<td class="n" style="white-space:nowrap">'+(id===S.id?'':'<button class="btn small" data-open="'+id+'">Open</button> ')+'<button class="btn small" data-delete="'+id+'">Delete</button></td></tr>';}).join('')+'</table>':'<p class="muted">None yet. Each session you score is kept here automatically.</p>')+'</div>';
+      '<td class="n" style="white-space:nowrap"><button class="btn small" data-reuse="'+id+'" title="Start a new session with the same event, club, movement, tables and boards">Same set-up</button> '+(id===S.id?'':'<button class="btn small" data-open="'+id+'">Open</button> ')+'<button class="btn small" data-delete="'+id+'">Delete</button></td></tr>';}).join('')+'</table>':'<p class="muted">None yet. Each session you score is kept here automatically.</p>')+'</div>';
   $('main').innerHTML=h;
+  // A new session with the same set-up as a past one: no names (everyone draws a new seat) and no results.
+  document.querySelectorAll('[data-reuse]').forEach(function(x){x.onclick=function(){
+    var o=sessions()[x.getAttribute('data-reuse')],n=blank();
+    ['event','club','move','pairs','nBoards','bpr','rounds','even','sitout','adjust'].forEach(function(k){if(o[k]!==undefined)n[k]=o[k];});
+    S=n;save();render();
+    var e=$('ev');if(e)e.scrollIntoView({block:'center'});
+  };});
   document.querySelectorAll('[data-open]').forEach(function(x){x.onclick=function(){S=sessions()[x.getAttribute('data-open')];save();tab='results';render();};});
   document.querySelectorAll('[data-delete]').forEach(function(x){x.onclick=function(){var id=x.getAttribute('data-delete'),m=sessions(),o=m[id];
     if(!confirm('Delete "'+(o.event||'Pairs session')+'" of '+niceDate(o.date)+' from this device?'))return;
