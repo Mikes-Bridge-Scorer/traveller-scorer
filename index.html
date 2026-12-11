@@ -204,6 +204,8 @@ function parseContract(t){
   if(!t) return null;
   if(t==='P'||t==='PASS'||t==='PASSED'||t==='AP') return {pass:true};
   if(t==='A'||t==='AVE'||t==='AV') return {adj:'A'};
+  if(t==='A++'||t==='AVE++'||t==='AV++') return {adj:'A++'};
+  if(t==='A--'||t==='AVE--'||t==='AV--') return {adj:'A--'};
   if(t==='A+'||t==='AVE+'||t==='AV+') return {adj:'A+'};
   if(t==='A-'||t==='AVE-'||t==='AV-') return {adj:'A-'};
   var m=t.match(/^([1-7])(NT|N|S|H|D|C)(XX|\*\*|X|\*)?$/);
@@ -284,7 +286,7 @@ function scoreBoard(b){
   var out=lines.map(function(r,i){
     var e=ev[i],o={ns:r.ns,ew:r.ew,line:r,ev:e,top:top};
     if(e.err){o.err=e.err;return o;}
-    if(e.adj){var p=e.adj==='A+'?0.6:e.adj==='A-'?0.4:0.5;var q=e.adj==='A'?0.5:1-p;o.nsMp=top*p;o.ewMp=top*q;return o;}
+    if(e.adj){var AJ={'A':[.5,.5],'A+':[.6,.4],'A-':[.4,.6],'A++':[.6,.6],'A--':[.4,.4]}[e.adj]||[.5,.5];o.nsMp=top*AJ[0];o.ewMp=top*AJ[1];return o;}
     var beat=0,tie=0;real.forEach(function(x){if(x<e.ns)beat++;else if(x===e.ns)tie++;});
     var m=real.length,raw=2*beat+(tie-1);
     if(m===n) o.nsMp=raw;
@@ -513,7 +515,7 @@ function pieces(r){
 }
 function buildContract(o){
   if(o.lv==='P') return 'Pass';
-  if(o.lv==='A'||o.lv==='A+'||o.lv==='A-') return o.lv;
+  if(/^A[+\-]{0,2}$/.test(o.lv)) return o.lv;
   if(!o.lv||!o.st) return '';
   return o.lv+o.st+o.db;
 }
@@ -531,6 +533,7 @@ function qeTokens(text){
      .replace(/\bnorth ?south\b|\bn ?s\b/g,' NSP ').replace(/\beast ?west\b|\be ?w\b/g,' EWP ')
      .replace(/\bre ?doubled?\b|\bxx\b/g,' XX ').replace(/\bdoubled?\b|\bx\b/g,' X ')
      .replace(/\bpass(ed)?( out)?\b|\ball pass\b/g,' PASS ')
+     .replace(/\bave(rage)?\s*\+\s*\+|\b(both )?average plus both\b|\bboth average plus\b|\baverage plus (to )?both( sides)?\b/g,' AVPP ').replace(/\bave(rage)?\s*-\s*-|\b(both )?average minus both\b|\bboth average minus\b|\baverage minus (to )?both( sides)?\b/g,' AVMM ')
      .replace(/\baverage plus\b|\bave(rage)? ?\+/g,' AVP ').replace(/\baverage minus\b|\bave(rage)? ?-/g,' AVM ').replace(/\baverage\b|\bave\b/g,' AV ')
      .replace(/\b(just )?(made|making|makes|make)( it)?\b/g,' MADE ')
      .replace(/\b(down|off|minus|short)\b/g,' DOWN ').replace(/\b(plus|up|over|overtricks?)\b/g,' PLUS ')
@@ -542,7 +545,7 @@ function qeTokens(text){
     if(!w)return;
     if(/^\d+$/.test(w)){out.push(+w);return;}
     if(NUMW.hasOwnProperty(w)){out.push(NUMW[w]);return;}
-    if(/^(NT|NSP|EWP|XX|X|PASS|AVP|AVM|AV|MADE|DOWN|PLUS|C|D|H|S|S_|N|E|W|BOARD|UNDO|NEXT|-|\+|=)$/.test(w))out.push(w);
+    if(/^(NT|NSP|EWP|XX|X|PASS|AVPP|AVMM|AVP|AVM|AV|MADE|DOWN|PLUS|C|D|H|S|S_|N|E|W|BOARD|UNDO|NEXT|-|\+|=)$/.test(w))out.push(w);
   });
   return out;
 }
@@ -563,7 +566,7 @@ function qeParse(text){
     if(t==='NSP'){i++;var a=num();if(a!==null)o.ns=a;continue;}
     if(t==='EWP'){i++;var e=num();if(e!==null)o.ew=e;continue;}
     if(t==='PASS'){o.lv='P';i++;continue;}
-    if(t==='AV'||t==='AVP'||t==='AVM'){o.lv=t==='AV'?'A':t==='AVP'?'A+':'A-';i++;continue;}
+    if(/^AV/.test(t)){o.lv={AV:'A',AVP:'A+',AVM:'A-',AVPP:'A++',AVMM:'A--'}[t];i++;continue;}
     if(typeof t==='number'&&o.lv===undefined&&t>=1&&t<=7&&/^(C|D|H|S|S_|NT)$/.test(T[i+1])){o.lv=String(t);o.st=T[i+1]==='S_'?'S':T[i+1];i+=2;continue;}
     if(t==='X'||t==='XX'){o.db=t;i++;continue;}
     if(/^(N|E|W|S_)$/.test(t)&&o.lv&&!o.by){o.by=t==='S_'?'S':t;i++;continue;}
@@ -622,7 +625,7 @@ function viewEnter(){
   }
   function drawRows(){
     var nsL=[['','']].concat(nsOptions().map(function(p){return [p,esc(shortLabel(p))];})),ewL=[['','']].concat(ewOptions().map(function(p){return [p,esc(shortLabel(p))];}));
-    var LV=[['',''],['P','Pass'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['A+','Ave+'],['A','Ave'],['A-','Ave−']];
+    var LV=[['',''],['P','Pass'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['A','Ave 50/50'],['A+','Ave+ N/S (60/40)'],['A-','Ave+ E/W (40/60)'],['A++','Ave+ both (60/60)'],['A--','Ave− both (40/40)']];
     var ST=[['',''],['C','♣ Clubs','color:#000'],['D','♦ Diamonds','color:#c0392b'],['H','♥ Hearts','color:#c0392b'],['S','♠ Spades','color:#000'],['NT','NT','color:#0a1628']];
     var DB=[['',''],['X','X'],['XX','XX']];
     var BY=[['',''],['N','N'],['E','E'],['S','S'],['W','W']];
@@ -900,7 +903,7 @@ function usebio(){
     var sb=scoreBoard(b),rows=sb.rows.filter(function(o){return !o.err;});if(!rows.length)continue;
     x+='  <BOARD>\n   <BOARD_NUMBER>'+b+'</BOARD_NUMBER>\n';
     rows.forEach(function(o){var r=o.line,c=parseContract(r.contract),line='    <NS_PAIR_NUMBER>'+usebioId(r.ns)+'</NS_PAIR_NUMBER>\n    <EW_PAIR_NUMBER>'+usebioId(r.ew)+'</EW_PAIR_NUMBER>\n';
-      if(c.adj){line+='    <SCORE>'+(c.adj==='A+'?'A60':c.adj==='A-'?'A40':'A50')+'</SCORE>\n';}
+      if(c.adj){line+='    <SCORE>'+({'A':'A50','A+':'A60','A-':'A40','A++':'A60','A--':'A40'}[c.adj])+'</SCORE>\n';}
       else if(c.pass){line+='    <CONTRACT>PASS</CONTRACT>\n    <SCORE>0</SCORE>\n';}
       else{line+='    <CONTRACT>'+c.level+(c.strain==='NT'?'NT':c.strain)+(c.dbl===2?'xx':c.dbl===1?'x':'')+'</CONTRACT>\n    <PLAYED_BY>'+r.by+'</PLAYED_BY>\n    <TRICKS>'+(c.level+6+parseResult(r.result,c.level))+'</TRICKS>\n    <SCORE>'+o.ev.ns+'</SCORE>\n';}
       line+='    <NS_MATCH_POINTS>'+fmt(o.nsMp)+'</NS_MATCH_POINTS>\n    <EW_MATCH_POINTS>'+fmt(o.ewMp)+'</EW_MATCH_POINTS>\n';
@@ -941,7 +944,7 @@ function viewHelp(){
   '<p>For each line choose the <b>bid</b> (1 to 7, or Pass), the <b>suit</b>, <b>X</b> if doubled or XX if redoubled, who played it (<b>By</b>) and the <b>tricks</b> they took. The tricks list starts on the number needed to make the contract, marked ✓ made, so you only change it for overtricks or undertricks. The N/S score appears straight away, so you can check it against the traveller.</p>'+
   '<h2 style="font-size:1.1em">Quick entry: the fastest way</h2><p>Type each result in the <b>Quick entry</b> box and press Enter: bid, suit, X, declarer, tricks, all in one go. <b>4sn11</b> is 4♠ by North, 11 tricks; <b>3ntxe9</b> is 3NT doubled by East, 9 tricks; <b>2hw-1</b> is 2♥ by West, one down; <b>4hs=</b> is made exactly; <b>pass</b> and <b>ave</b> work too. Each result fills the next empty line, and when a board is complete it moves on to the next board by itself. <b>Undo</b> takes back the last one.</p>'+
   '<p><b>Speak:</b> press 🎤 Speak and read the travellers aloud: <i>“four spades by north, eleven tricks”</i>, <i>“three no trumps doubled by east, one off”</i>, <i>“two hearts by west making”</i>, <i>“passed out”</i>. You can also say <i>“board five”</i>, or name the pairs (<i>“north south three, east west six, …”</i>) to fill a particular line. Say <i>“undo”</i> to take back the last one. Speech works in Chrome, Edge and Safari and needs an internet connection; a quiet corner helps.</p>'+
-  '<ul><li><b>Passed out:</b> choose Pass in the Bid box.</li><li>Director\'s adjusted scores: choose <b>Ave</b> (50% each), <b>Ave+</b> (60% to N/S, 40% to E/W) or <b>Ave−</b> (40% to N/S, 60% to E/W) in the Bid box.</li></ul>'+
+  '<ul><li><b>Passed out:</b> choose Pass in the Bid box.</li><li>Director\'s adjusted scores, for example when a slow table does not play a board: in the Bid box choose <b>Ave 50/50</b>, <b>Ave+ N/S</b> (60% to N/S, 40% to E/W), <b>Ave+ E/W</b> (40% to N/S, 60% to E/W), <b>Ave+ both</b> (60% each, when neither pair was at fault) or <b>Ave− both</b> (40% each, when both were at fault). In quick entry type <b>ave</b>, <b>ave+</b>, <b>ave-</b>, <b>ave++</b> or <b>ave--</b>.</li></ul>'+
   '<p>Board buttons turn <b style="color:#1d5b2c">green</b> when complete and <b style="color:#8a5c00">gold</b> when something is missing or looks wrong; the box under the board says what.</p>'+
   '<h2 style="font-size:1.1em">3. Results</h2><p>Match points are worked out board by board: 2 for each pair you beat and 1 for each you tie with. Each pair\'s percentage is their match points divided by the most they could have scored, so pairs who played fewer boards (after a sit-out) are treated fairly. Print the results for the noticeboard, with or without every board, or save a spreadsheet for your website.</p>'+
   '<h2 style="font-size:1.1em">4. Publish</h2><p><b>Put on bridgescorer.com</b> puts the results, board by board, on a Bridge at Sea web page for 7 days and gives you a link to share. <b>Email the players</b> opens your own email program, addressed (in Bcc) to every player in the session whose email is in your Club members list, with the results and the link: just check it and press Send. Perfect for home games, holidays and cruises.</p><p><b>Share results</b> (on a phone or tablet) sends a results page by email, WhatsApp or any app. <b>Copy as text</b> gives a short list to paste into a message. <b>Results web page</b> saves a tidy page, with every board, that you can put on your club website or attach to an email.</p>'+
