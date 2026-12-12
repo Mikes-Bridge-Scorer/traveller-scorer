@@ -598,9 +598,9 @@ function qeTokens(text){
 function qeParse(text){
   var raw=String(text||'').trim(),o={};
   // compact typed form first: 4sn11  3ntxe9  4h s =  2dw-1
-  var m=raw.toLowerCase().replace(/\s+/g,'').match(/^([1-7])(nt|n|s|h|d|c)(xx|x)?([nesw])(=|[+-]\d{1,2}|\d{1,2})?$/);
-  if(m){o.lv=m[1];o.st=m[2]==='n'||m[2]==='nt'?'NT':m[2].toUpperCase();o.db=(m[3]||'').toUpperCase();o.by=m[4].toUpperCase();
-    var r=m[5]||'=';o.tr=r==='='?+o.lv+6:/^[+-]/.test(r)?+o.lv+6+(+r):+r;return o;}
+  var m=raw.toLowerCase().replace(/\s+/g,'').match(/^([1-7])(nt|n|s|h|d|c)(xx|x)?([nesw])(xx|x)?(=|[+-]\d{1,2}|\d{1,2})?(xx|x)?$/);
+  if(m){o.lv=m[1];o.st=m[2]==='n'||m[2]==='nt'?'NT':m[2].toUpperCase();o.db=(m[3]||m[5]||m[7]||'').toUpperCase();o.by=m[4].toUpperCase();
+    var r=m[6]||'=';o.tr=r==='='?+o.lv+6:/^[+-]/.test(r)?+o.lv+6+(+r):+r;return o;}
   var T=qeTokens(raw),i=0;
   function num(){return typeof T[i]==='number'?T[i++]:null;}
   while(i<T.length){
@@ -644,7 +644,7 @@ function viewEnter(){
   '<h2 style="margin-top:6px">Board '+b+' <span class="muted" style="font-size:.75em;font-family:Arial">Dealer '+dealerOf(b)+' · <span class="vul">Vul: '+vulOf(b)+'</span></span></h2>'+
   '<div class="qe noprint"><div class="qerow"><input id="qe" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type results, e.g.  2hn8  3ntw9  4sn10">'+
   '<button class="btn small" id="qeGo">Enter</button><button class="btn small'+(QE.mic?' miclive':'')+'" id="mic" title="Speak the results">🎤 '+(QE.mic?'Listening…':'Speak')+'</button><button class="btn small" id="qeUndo" title="Clear the last line entered">Undo</button></div>'+
-  '<div id="qeMsg" class="help">'+(QE.msg||'Each result is <b>bid, suit, declarer, tricks</b> with no spaces: <b>4sn10</b> = 4♠ by North, 10 tricks. Add <b>x</b> if doubled (<b>3ntxe9</b>). Type one result, or a whole board separated by spaces, then press Enter. Also: <b>pass</b>, <b>ave</b>.')+'</div></div>'+
+  '<div id="qeMsg" class="help">'+(QE.msg||'Each result is <b>bid, suit, declarer, tricks</b> with no spaces: <b>4sn10</b> = 4♠ by North, 10 tricks. Add <b>x</b> if doubled (<b>6sxn13</b> or <b>6sn13x</b>). Type one result, or a whole board separated by spaces, then press Enter. Also: <b>pass</b>, <b>ave</b>.')+'</div></div>'+
   '<table class="entry"><thead><tr><th>N/S</th><th>E/W</th><th>Bid</th><th>Suit</th><th>X</th><th>By</th><th>Tricks</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
   '<div id="bprob"></div>'+
   '<div class="acts"><button class="btn small" id="addL">+ Add a line</button>'+((mitchellLines(b)||sameSetLines(b))?'<button class="btn small" id="refill" title="Put the pair numbers back as the movement says">↻ Pair numbers from the movement</button>':'')+'</div>'+
@@ -775,13 +775,17 @@ function headLine(){return esc(niceDate(S.date))+' · '+(S.move==='mitchell'?'Mi
 function boardDone(b){var L=S.results[b]||[];return L.filter(function(x){return x.contract;}).length>=wantFor(b);}
 function qeSay(t){QE.msg=t;var m=$('qeMsg');if(m)m.innerHTML=t;}
 // Several results typed on one line ("2hn8 3ntw9 4sn10"): enter them one after another.
-function qeOne(t){return /^([1-7])(nt|n|s|h|d|c)(xx|x)?([nesw])(=|[+-]\d{1,2}|\d{1,2})?$/i.test(t)||/^(pass|ave|av)(\+\+|--|\+|-)?$/i.test(t);}
+function qeOne(t){return /^([1-7])(nt|n|s|h|d|c)(xx|x)?([nesw])(xx|x)?(=|[+-]\d{1,2}|\d{1,2})?(xx|x)?$/i.test(t)||/^(pass|ave|av)(\+\+|--|\+|-)?$/i.test(t);}
 function qeApplyMany(text){
   var parts=String(text||'').trim().split(/[\s,;]+/).filter(Boolean);
-  if(parts.length<2||!parts.every(qeOne)){qeApply(text);return;}
+  if(parts.length<2||!qeOne(parts[0])){qeApply(text);return;}
+  var bad=-1;parts.some(function(t,i){if(!qeOne(t)){bad=i;return true;}});
+  var good=bad<0?parts:parts.slice(0,bad);
   var startBoard=boardDone(curBoard)&&curBoard<S.nBoards?curBoard+1:curBoard;
-  parts.forEach(function(t){qeApply(t);});
-  var m=$('qeMsg');if(m)m.innerHTML='<b>'+parts.length+' results entered'+(curBoard!==startBoard?' (boards '+startBoard+' to '+curBoard+')':'')+'.</b> '+QE.msg;
+  good.forEach(function(t){qeApply(t);});
+  var m=$('qeMsg');
+  if(m&&bad>=0){m.innerHTML='<b>'+good.length+' result'+(good.length===1?'':'s')+' entered, but I could not understand “'+esc(parts[bad])+'”</b>, so nothing after it was entered. Each result is bid, suit, X if doubled, declarer, tricks: <b>6sxn13</b>.';$('qe').value=parts.slice(bad).join(' ');}
+  else if(m)m.innerHTML='<b>'+parts.length+' results entered'+(curBoard!==startBoard?' (boards '+startBoard+' to '+curBoard+')':'')+'.</b> '+QE.msg;
   QE.msg=m?m.innerHTML:QE.msg;
 }
 function qeApply(text){
@@ -840,7 +844,7 @@ function toggleMic(){
 function viewResults(){
   var T=totals(),probs=[];
   for(var b=1;b<=S.nBoards;b++){var p=boardProblems(b);if(p.length)probs.push('Board '+b+': '+p.length+' problem'+(p.length>1?'s':''));
-    var n=(S.results[b]||[]).filter(function(r){return r.contract&&r.ns&&r.ew;}).length;if(n===0)probs.push('Board '+b+': no results yet');}
+    var n=(S.results[b]||[]).filter(function(r){return r.contract&&r.ns&&r.ew;}).length,w=wantFor(b);if(n===0)probs.push('Board '+b+': no results yet');else if(n<w)probs.push('Board '+b+': only '+n+' of '+w+' results entered');}
   var G=groups();
   var head='<div class="card"><h2 style="font-size:1.5em">'+esc(S.event||'Pairs session')+'</h2><p class="muted" style="margin:0">'+(S.club?esc(S.club)+' · ':'')+headLine()+'</p></div>';
   var tables=G.map(function(g){return '<div class="card">'+rankTable(g)+'</div>';}).join('');
