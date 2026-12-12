@@ -99,7 +99,7 @@ var KEY='bas-traveller-scorer-v1';
 var RESULTS_API='https://script.google.com/macros/s/AKfycbxslV0m3McNwpmZffoAh3zQ11QWYis-rKuQ95ZRQTSLMS_Y-giafNVW3oOjLF2r7IZu/exec';
 var RESULTS_PAGE='https://bridgescorer.com/results/';
 var S=load()||blank();
-var tab=S.boards.length?'enter':'setup', curBoard=1, saveSetup=null;
+var tab=S.boards.length?'enter':'setup', curBoard=Math.min(Math.max(1,+(localStorage.getItem(KEY+'-board')||1)),S.nBoards||1), saveSetup=null;
 
 function blank(){return {id:'s'+Date.now(),event:'',club:'',date:new Date().toISOString().slice(0,10),move:'mitchell',pairs:6,boards:[],nBoards:18,names:{},results:{}};}
 function load(){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.id)o.id='s'+Date.now();return o;}catch(e){return null;}}
@@ -334,6 +334,7 @@ function boardProblems(b){
 function render(keep){
   if(tab!=='enter'&&QE.mic){QE.mic=false;try{QE.rec&&QE.rec.stop();}catch(e){}}
   document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-tab')===tab);});
+  try{localStorage.setItem(KEY+'-board',curBoard);}catch(e){}
   var y=window.scrollY;
   ({setup:viewSetup,enter:viewEnter,results:viewResults,help:viewHelp})[tab]();
   window.scrollTo(0,keep?y:0);
@@ -706,7 +707,16 @@ function viewEnter(){
           if(k==='lv') drawRows(); else refresh();
         });
       });
-      tr.querySelector('[data-del]').onclick=function(){lines.splice(i,1);save();drawRows();};
+      tr.querySelector('[data-del]').onclick=function(){
+        var r=lines[i],who=(r.ns||r.ew)?(shortLabel(r.ns)||'?')+' v '+(shortLabel(r.ew)||'?'):'';
+        if(r.contract){   // a line with a result: just clear the result, keep the pairs
+          if(!confirm('Clear the result on this line'+(who?' ('+who+')':'')+'? The pairs stay, ready for the right result.'))return;
+          r.contract='';r.result='';r.by='';delete r.lv;delete r.st;delete r.db;
+        } else if(who){   // a pairing from the movement: only remove it if that table really did not play the board
+          if(!confirm('Remove the line '+who+' from this board?\n\nOnly do this if that table did not play board '+b+'. (If you removed one by mistake, press “Pair numbers from the movement”.)'))return;
+          lines.splice(i,1);
+        } else lines.splice(i,1);
+        save();drawRows();};
     });
     refresh();
   }
