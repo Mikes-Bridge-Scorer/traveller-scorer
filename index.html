@@ -851,11 +851,13 @@ function viewResults(){
   var h=(probs.length?'<div class="card noprint"><div class="warn"><b>Please check before publishing:</b><br>'+probs.map(esc).join('<br>')+'</div></div>':'<div class="card noprint"><div class="ok">Every board has results and no problems were found.</div></div>')+
     head+tables+
     '<div class="card noprint"><h2>Publish the results</h2>'+
-    '<div class="acts" style="margin-top:0"><button class="btn primary" id="online">Put on bridgescorer.com (7 days)</button><button class="btn primary" id="emailP">Email the players</button></div>'+
+    '<div class="acts" style="margin-top:0"><button class="btn primary" id="online">Put on bridgescorer.com (7 days)</button></div>'+
     '<div id="onlineBox">'+(S.published?onlineBoxHtml():'')+'</div>'+
-    '<p class="help"><b>Put on bridgescorer.com</b> gives you a link to a results page anyone can open for the next 7 days: ideal for home games, holidays and cruises. <b>Email the players</b> opens your email with the results and that link, addressed to every player whose email is in your Club members list.</p>'+
+    '<p class="help"><b>Put on bridgescorer.com</b> gives you a link to a results page anyone can open for the next 7 days: ideal for home games, holidays and cruises.</p>'+
     '<div class="acts"><button class="btn" id="share">Share results</button><button class="btn" id="copy">Copy as text</button><button class="btn" id="html">Results web page</button><button class="btn" id="xml">Bridgewebs file</button></div>'+
     '<p class="help"><b>Share results</b> sends a results page by email, WhatsApp and so on (on phones and tablets). <b>Copy as text</b> is for pasting into an email or message. <b>Results web page</b> saves a page you can upload to your own website. <b>Bridgewebs file</b> saves the standard results file (USEBIO) that Bridgewebs and Pianola accept: see How it works.</p>'+
+    '<div class="acts"><button class="btn primary" id="emailP">Email the players</button></div>'+
+    '<p class="help"><b>Email the players</b> writes an email with the results and that link, addressed to every player whose email is in your Club members list.</p>'+
     '<div id="pubmsg"></div>'+
     '<h2 style="margin-top:14px">Print and keep</h2><div class="acts" style="margin-top:0"><button class="btn" id="pr">Print results</button><button class="btn" id="prAll">Print results and every board</button><button class="btn" id="sv">Save session to a file</button><button class="btn" id="csv">Spreadsheet (CSV)</button></div>'+
     '<p class="help">Save session to a file keeps everything, so you can open it again later or on another device.</p></div>'+
