@@ -27,7 +27,7 @@ input,select{font-size:1em;padding:8px 10px;border:1px solid #b9c0ca;border-radi
 input.err{border-color:var(--red);background:#fdecea}
 .row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
 .row > div{min-width:140px}
-.btn{font-size:1em;padding:10px 18px;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;font-weight:bold}
+.btn{text-decoration:none;display:inline-block;font-size:1em;padding:10px 18px;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;font-weight:bold}
 .btn.primary{background:var(--navy);color:#fff}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy)}
 .btn.small{padding:4px 10px;font-size:.85em;font-weight:normal}
@@ -877,8 +877,13 @@ function viewResults(){
       var subj=(S.event||'Pairs results')+' – '+niceDate(S.date);
       var body='Hello everyone,\n\nHere are the results'+(S.published?'. The full results, board by board, are here for the next 7 days:\n'+S.published.url:'')+'\n\n'+resultsText();
       if(body.length>1600&&S.published) body='Hello everyone,\n\nThe results, board by board, are here for the next 7 days:\n'+S.published.url+'\n\n'+topText();
-      location.href='mailto:?bcc='+encodeURIComponent(emails.join(','))+'&subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
-      msg('Your email program should open with '+emails.length+' player'+(emails.length===1?'':'s')+' in Bcc. Check it and press Send.');
+      var bcc=emails.join(','),gm='https://mail.google.com/mail/?view=cm&fs=1&bcc='+encodeURIComponent(bcc)+'&su='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+      var mt='mailto:?bcc='+encodeURIComponent(bcc)+'&subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+      $('pubmsg').innerHTML='<div class="ok"><b>Email to '+emails.length+' player'+(emails.length===1?'':'s')+' is ready.</b> Choose how to send it:'+
+        '<div class="acts" style="margin-top:8px"><a class="btn primary" href="'+esc(gm)+'" target="_blank" rel="noopener">Open in Gmail</a>'+
+        '<a class="btn" href="'+esc(mt)+'">Open my email program</a><button class="btn" id="cpEm">Copy addresses and text</button></div>'+
+        '<p class="help" style="margin:6px 0 0">The players are in <b>Bcc</b>, so they don’t see each other’s addresses. Check the message, then press Send.</p></div>';
+      $('cpEm').onclick=function(){var t='Bcc: '+bcc+'\nSubject: '+subj+'\n\n'+body;if(navigator.clipboard)navigator.clipboard.writeText(t).catch(function(){fallbackCopy(t);});else fallbackCopy(t);$('cpEm').textContent='Copied';};
     }
     if(!S.published&&RESULTS_API&&navigator.onLine!==false){publishOnline(function(){ $('onlineBox').innerHTML=S.published?onlineBoxHtml():'';wireOnline();go();});}else go();
   };
