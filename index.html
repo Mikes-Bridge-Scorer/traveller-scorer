@@ -659,7 +659,7 @@ function qeParse(text){
   return o;
 }
 
-var QE={mic:false,rec:null,last:null};
+var QE={mic:false,rec:null,last:null,box:[]};
 function viewEnter(){
   var b=curBoard;
   if(!S.results[b]) S.results[b]=[];
@@ -671,7 +671,7 @@ function viewEnter(){
   (S.bpr?'The pair numbers fill themselves in from the movement'+(mitchellLines(b)?'':' once you have entered them for one board of each round')+'; check them against the traveller. ':'Tip: enter <b>Boards per round</b> in Set up and the pair numbers fill themselves in. ')+'Everything is saved as you go.</p>'+
   '<div class="boards" id="blist"></div>'+
   '<h2 style="margin-top:6px">Board '+b+' <span class="muted" style="font-size:.75em;font-family:Arial">Dealer '+dealerOf(b)+' · <span class="vul">Vul: '+vulOf(b)+'</span></span></h2>'+
-  '<div class="qe noprint"><div class="qerow"><input id="qe" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type results, e.g.  2hn8  3ntw9  4sn10">'+
+  '<div class="qe noprint"><div class="qerow"><input id="qe" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type results, e.g.  2hn8  3ntw9  4sn10" value="'+esc((QE.box||[]).join(' '))+'">'+
   '<button class="btn small" id="qeGo">Enter</button><button class="btn small'+(QE.mic?' miclive':'')+'" id="mic" title="Speak the results">🎤 '+(QE.mic?'Listening…':'Speak')+'</button><button class="btn small" id="qeUndo" title="Clear the last line entered">Undo</button></div>'+
   '<div id="qeMsg" class="help">'+(QE.msg||'Each result is <b>bid, suit, declarer, tricks</b> with no spaces: <b>4sn10</b> = 4♠ by North, 10 tricks. Add <b>x</b> if doubled (<b>6sxn13</b> or <b>6sn13x</b>). Type one result, or a whole board separated by spaces, then press Enter. Also: <b>pass</b>, <b>ave</b>.')+'</div></div>'+
   '<table class="entry"><thead><tr><th>N/S</th><th>E/W</th><th>Bid</th><th>Suit</th><th>X</th><th>By</th><th>Tricks</th><th class="n">N/S score</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
@@ -690,8 +690,9 @@ function viewEnter(){
     lines.slice(f.length).forEach(function(r){if(r.contract)out.push(r);});
     S.results[b]=out;save();render(true);
   };
-  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!$('qe').value.trim()){if(boardDone(curBoard)&&curBoard<S.nBoards){curBoard++;qeSay('Board '+curBoard+'.');render(true);}return;}qeApplyMany($('qe').value);}});
-  $('qeGo').onclick=function(){qeApplyMany($('qe').value);};
+  $('qe').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!$('qe').value.trim()){if(boardDone(curBoard)&&curBoard<S.nBoards){curBoard++;qeSay('Board '+curBoard+'.');render(true);}return;}qeSubmit();}});
+  $('qeGo').onclick=function(){qeSubmit();};
+  $('qe').addEventListener('input',function(){QE.box=$('qe').value.trim()?$('qe').value.trim().split(/\s+/):[];});
   $('qeUndo').onclick=function(){qeApply('undo');};
   $('mic').onclick=toggleMic;
   if(!(window.SpeechRecognition||window.webkitSpeechRecognition)) $('mic').style.display='none';
@@ -831,7 +832,44 @@ function qeBeep(ok){
     g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+(ok?0.15:0.4));o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+0.45);}catch(e){}
 }
 var QE_WORDS={S:'spades',H:'hearts',D:'diamonds',C:'clubs',NT:'no trumps'},QE_SEATS={N:'north',E:'east',S:'south',W:'west'};
+// Enter: load everything in the box (typed or spoken) in one go
+function qeSubmit(){var v=$('qe').value;QE.box=[];qeApplyMany(v);var q=$('qe');QE.box=q&&q.value.trim()?q.value.trim().split(/\s+/):[];}
+// a spoken result written the short way, e.g. 4sn11, 3ntxw8, pass, ave+
+function qeToken(o){
+  if(o.lv==='P')return 'pass';
+  if(o.lv&&!/^[1-7]$/.test(o.lv))return {'A':'ave','A+':'ave+','A-':'ave-','A++':'ave++','A--':'ave--'}[o.lv]||'ave';
+  return o.lv+(o.st==='NT'?'nt':o.st.toLowerCase())+(o.db?o.db.toLowerCase():'')+o.by.toLowerCase()+o.tr;
+}
+function qeShowBox(note){
+  var q=$('qe');if(q)q.value=QE.box.join(' ');
+  var n=QE.box.length;
+  qeSay((note?note+'<br>':'')+(n?'<b>'+n+' result'+(n===1?'':'s')+' ready:</b> '+esc(QE.box.join('  '))+'<br>Keep going, then press <b>Enter</b> (or say <b>enter</b>) to put them all in. Say <b>undo</b> to drop the last one.':'Listening… say the first result.'));
+}
 function qeHeard(txt){
+  var now=Date.now(),o=qeParse(txt);QE.box=QE.box||[];
+  // "enter" / "done": put the whole list in
+  if(/^\s*(enter|done|that's it|that is it|finished|load( them)?|go|okay|ok)\s*\.?\s*$/i.test(txt)){if(QE.box.length){qeBeep(true);qeSubmit();}else qeSay('Nothing to enter yet.');return;}
+  // "undo": drop the last result from the list
+  if(o.cmd==='undo'&&QE.box.length){QE.box.pop();qeBeep(true);qeShowBox('Dropped the last one.');return;}
+  // the second half of a result said in two goes
+  if(QE.half&&now-QE.half.t<10000&&!qeComplete(o)){var j=qeParse(QE.half.text+' '+txt);if(qeComplete(j)){txt=QE.half.text+' '+txt;o=j;}}
+  QE.half=null;
+  // a correction of the last one in the list: "no, ten tricks" / "one off"
+  if(!o.cmd&&o.lv===undefined&&o.board===undefined&&!o.ns&&!o.ew&&QE.box.length&&/trick|down|off|light|making|made|plus|over|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen/i.test(txt)){
+    var lastT=QE.box[QE.box.length-1],p=qeParse(lastT);
+    if(/^[1-7]$/.test(p.lv)){
+      var j2=qeParse(p.lv+' '+QE_WORDS[p.st]+' '+(p.db==='XX'?'redoubled ':p.db==='X'?'doubled ':'')+QE_SEATS[p.by]+' '+txt);
+      if(j2.tr!==undefined){p.tr=j2.tr;QE.box[QE.box.length-1]=qeToken(p);qeBeep(true);qeShowBox('Changed the last one to <b>'+j2.tr+' tricks</b>.');return;}
+    }
+  }
+  // a contract with no declarer or tricks yet: wait for the rest
+  if(o.lv&&/^[1-7]$/.test(o.lv)&&(!o.by||!o.st)){QE.half={text:txt,t:now};qeSay('<i>Heard “'+esc(txt)+'”… and the declarer and tricks?</i>');return;}
+  // a whole result: add it to the list
+  if(!o.cmd&&o.board===undefined&&!o.ns&&!o.ew&&qeComplete(o)){QE.box.push(qeToken(o));qeBeep(true);qeShowBox('✓ Heard “'+esc(txt)+'”');return;}
+  // anything else (board numbers, pair numbers, next, undo with an empty list) works straight away, as before
+  qeApply(txt);
+}
+function qeHeardOld(txt){
   var now=Date.now(),o=qeParse(txt);
   // the second half of a result said in two goes: "four spades by north" … "eleven tricks"
   if(QE.half&&now-QE.half.t<10000&&(QE.half.pairs?!(o.ns||o.ew):!qeComplete(o))){var j=qeParse(QE.half.text+' '+txt);if(qeComplete(j)){txt=QE.half.text+' '+txt;o=j;}}
@@ -899,7 +937,7 @@ function toggleMic(){
       if(res.isFinal){
         var alts=[];for(var j=0;j<res.length;j++)alts.push(res[j].transcript);
         var txt=qePickHeard(alts);
-        $('qe')&&($('qe').value=txt);qeHeard(txt);
+        qeHeard(txt);
       }
       else if($('qeMsg'))$('qeMsg').innerHTML='<i>Hearing: '+esc(res[0].transcript)+'</i>';
     }
@@ -908,7 +946,7 @@ function toggleMic(){
   rec.onend=function(){if(QE.mic){try{rec.start();}catch(e){}}};
   QE.rec=rec;QE.mic=true;
   try{rec.start();}catch(e){}
-  qeSay('Listening. Say each result like this: <b>four spades by North, eleven tricks</b> · <b>three no trumps West, one off</b> · <b>two hearts South, making</b> · <b>passed out</b>. A high beep means it went in, a low beep means try again. Got the tricks wrong? Just say the right number, e.g. <b>ten tricks</b>. Say <b>undo</b> to take one back.');
+  qeSay('Listening. Say the results one after another, in traveller order: <b>four spades by North, eleven tricks</b> · <b>three no trumps West, one off</b> · <b>two hearts South, making</b> · <b>passed out</b>. Each one is added to the box (high beep; a low beep means say it again). Wrong tricks? Say <b>ten tricks</b> to fix the last one, or <b>undo</b> to drop it. When you have finished, press <b>Enter</b> or say <b>enter</b> and they all go in at once.');
   render(true);
 }
 function viewResults(){
