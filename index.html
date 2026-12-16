@@ -575,9 +575,28 @@ function buildContract(o){
    Typed:  4sn11   3ntxe9   4h s =   2d w -1   pass   ave+
    Spoken: "board one, north south one, east west one, four spades by north, eleven tricks"
            "three no trumps doubled by east, one off"   "two hearts by west making"   "passed out"   "undo" */
-var NUMW={zero:0,nought:0,nil:0,one:1,won:1,two:2,to:2,too:2,three:3,four:4,for:4,fore:4,five:5,six:6,sicks:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13};
+var NUMW={zero:0,nought:0,nil:0,one:1,won:1,two:2,to:2,too:2,three:3,tree:3,free:3,four:4,for:4,fore:4,five:5,fife:5,six:6,sicks:6,sics:6,sex:6,seven:7,eight:8,ate:8,nine:9,nein:9,ten:10,tin:10,eleven:11,twelve:12,thirteen:13};
+// 16 Dec 2026: common mishearings from phone speech recognition, put right first
+var QE_FIX=[
+  [/\b(chicks?|clips?|cloves?|clove|cubs|chubs|clucks?|clued|clue|clues|club's|clubbed|globs?|clots?)\b/g,'clubs'],
+  [/\b(spays|spayed|spade's|spates|spate|spaids|spaced|space|spaces)\b/g,'spades'],
+  [/\b(harts?|heart's|hearths?|hurts|arts|herts)\b/g,'hearts'],
+  [/\b(diamond's|dimonds?|diamands?|diamons?|dyemonds?)\b/g,'diamonds'],
+  [/\b(no|know|now) ?(trumps?|tramps?|trump's|trams?|trunks?)\b/g,'no trumps'],
+  [/\b(norse|nor|north's|norths)\b/g,'north'],
+  [/\b(souths?|south's)\b/g,'south'],
+  [/\b(yeast|eased|east's|easts)\b/g,'east'],
+  [/\b(vest|wests?|west's|wes)\b/g,'west'],
+  [/\b(tricks?|trips|treks|tracks|trix)\b/g,'tricks'],
+  [/\b(past|passed? out|pass out|all passed?|no bid)\b/g,'passed out'],
+  [/\b(lite|light|under|short by|failed by|went down)\b/g,'down'],
+  [/\b(overtricks?|over tricks?)\b/g,'plus'],
+  [/\b(bored|bord|bawd|board's)\b/g,'board'],
+  [/(\d)(st|nd|rd|th)\b/g,'$1']
+];
+function qeFix(t){t=' '+String(t||'').toLowerCase()+' ';QE_FIX.forEach(function(f){t=t.replace(f[0],f[1]);});return t;}
 function qeTokens(text){
-  var t=' '+String(text||'').toLowerCase().replace(/[♠]/g,' spades ').replace(/[♥]/g,' hearts ').replace(/[♦]/g,' diamonds ').replace(/[♣]/g,' clubs ')
+  var t=qeFix(text).replace(/[♠]/g,' spades ').replace(/[♥]/g,' hearts ').replace(/[♦]/g,' diamonds ').replace(/[♣]/g,' clubs ')
     .replace(/[,.;:!?]/g,' ').replace(/-/g,' - ').replace(/\+/g,' + ').replace(/=/g,' = ')+' ';
   t=t.replace(/\bno ?trumps?\b|\bnotrumps?\b|\bn\.?t\.?\b/g,' NT ')
      .replace(/\bnorth ?south\b|\bn ?s\b/g,' NSP ').replace(/\beast ?west\b|\be ?w\b/g,' EWP ')
@@ -589,13 +608,13 @@ function qeTokens(text){
      .replace(/\b(down|off|minus|short)\b/g,' DOWN ').replace(/\b(plus|up|over|overtricks?)\b/g,' PLUS ')
      .replace(/\b(clubs?)\b/g,' C ').replace(/\b(diamonds?)\b/g,' D ').replace(/\b(hearts?|harts?)\b/g,' H ').replace(/\b(spades?|space|spaced)\b/g,' S ')
      .replace(/\bnorth\b/g,' N ').replace(/\bsouth\b/g,' S_ ').replace(/\beast\b/g,' E ').replace(/\bwest\b/g,' W ')
-     .replace(/\b(board|bored|bord)\b/g,' BOARD ').replace(/\b(undo|scratch that|delete( that)?|cancel)\b/g,' UNDO ').replace(/\bnext( board)?\b/g,' NEXT ');
+     .replace(/\btricks\b/g,' TRICKS ').replace(/\b(board|bored|bord)\b/g,' BOARD ').replace(/\b(undo|scratch that|delete( that)?|cancel)\b/g,' UNDO ').replace(/\bnext( board)?\b/g,' NEXT ');
   var out=[];
   t.split(/\s+/).forEach(function(w){
     if(!w)return;
     if(/^\d+$/.test(w)){out.push(+w);return;}
     if(NUMW.hasOwnProperty(w)){out.push(NUMW[w]);return;}
-    if(/^(NT|NSP|EWP|XX|X|PASS|AVPP|AVMM|AVP|AVM|AV|MADE|DOWN|PLUS|C|D|H|S|S_|N|E|W|BOARD|UNDO|NEXT|-|\+|=)$/.test(w))out.push(w);
+    if(/^(NT|NSP|EWP|XX|X|PASS|AVPP|AVMM|AVP|AVM|AV|MADE|DOWN|PLUS|TRICKS|C|D|H|S|S_|N|E|W|BOARD|UNDO|NEXT|-|\+|=)$/.test(w))out.push(w);
   });
   return out;
 }
@@ -621,15 +640,20 @@ function qeParse(text){
     if(t==='X'||t==='XX'){o.db=t;i++;continue;}
     if(/^(N|E|W|S_)$/.test(t)&&o.lv&&!o.by){o.by=t==='S_'?'S':t;i++;continue;}
     if(t==='S'&&o.lv&&o.st&&!o.by){o.by='S';i++;continue;}
-    if(t==='MADE'||t==='='){o.res='=';i++;continue;}
+    if(t==='MADE'||t==='='){i++;
+      if(typeof T[i]==='number'){var mk=T[i++];if(T[i]==='TRICKS'){o.tricksSaid=mk;i++;}else if(mk>=1&&mk<=7)o.res=mk-(+o.lv||0);else o.tricksSaid=mk;}
+      else o.res='=';continue;}
+    if(t==='TRICKS'){if(typeof o.pend==='number'){o.tricksSaid=o.pend;o.pend=undefined;}i++;continue;}
     if(t==='DOWN'||t==='-'){i++;var d=num();if(d!==null)o.res=-d;else if(typeof o.pend==='number'){o.res=-o.pend;o.pend=undefined;}continue;}
     if(t==='PLUS'||t==='+'){i++;var u=num();if(u!==null)o.res=+u;else if(typeof o.pend==='number'){o.res=o.pend;o.pend=undefined;}continue;}
     if(typeof t==='number'){i++;if(o.lv&&o.by){if(T[i]==='DOWN'){o.res=-t;i++;}else if(T[i]==='PLUS'){o.res=t;i++;}else o.pend=t;}continue;}
     i++;
   }
   if(/^[1-7]$/.test(o.lv||'')){
-    if(o.res!==undefined)o.tr=o.res==='='?+o.lv+6:+o.lv+6+o.res;
-    else if(typeof o.pend==='number')o.tr=o.pend<=13?o.pend:undefined;
+    if(o.tricksSaid!==undefined)o.tr=o.tricksSaid<=13?o.tricksSaid:undefined;
+    else if(o.res!==undefined)o.tr=o.res==='='?+o.lv+6:+o.lv+6+o.res;
+    else if(typeof o.pend==='number')o.tr=o.pend>=7?(o.pend<=13?o.pend:undefined):(o.pend>=+o.lv?o.pend+6:o.pend);   // "four spades north five" = made five
+    if(o.tr!==undefined&&(o.tr<0||o.tr>13))o.tr=undefined;
     if(o.tr===undefined&&o.by)o.tr=+o.lv+6;   // "four spades by north" alone means made exactly
   }
   return o;
@@ -793,9 +817,46 @@ function qeApplyMany(text){
   else if(m)m.innerHTML='<b>'+parts.length+' results entered'+(curBoard!==startBoard?' (boards '+startBoard+' to '+curBoard+')':'')+'.</b> '+QE.msg;
   QE.msg=m?m.innerHTML:QE.msg;
 }
+/* ---- 16 Dec 2026: better listening ---- */
+// complete = a whole result, a pass/average, or a command
+function qeComplete(o){return !!(o.cmd||o.lv==='P'||(o.lv&&!/^[1-7]$/.test(o.lv))||(o.lv&&o.st&&o.by&&o.tr!==undefined));}
+// the phone offers several guesses at what it heard: use the first one that makes sense
+function qePickHeard(alts){
+  for(var i=0;i<alts.length;i++){if(qeComplete(qeParse(alts[i])))return alts[i];}
+  return alts[0]||'';
+}
+function qeBeep(ok){
+  try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;QE.ac=QE.ac||new C();var a=QE.ac,o=a.createOscillator(),g=a.createGain();
+    o.type='sine';o.frequency.value=ok?880:220;g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.25,a.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+(ok?0.15:0.4));o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+0.45);}catch(e){}
+}
+var QE_WORDS={S:'spades',H:'hearts',D:'diamonds',C:'clubs',NT:'no trumps'},QE_SEATS={N:'north',E:'east',S:'south',W:'west'};
+function qeHeard(txt){
+  var now=Date.now(),o=qeParse(txt);
+  // the second half of a result said in two goes: "four spades by north" … "eleven tricks"
+  if(QE.half&&now-QE.half.t<10000&&(QE.half.pairs?!(o.ns||o.ew):!qeComplete(o))){var j=qeParse(QE.half.text+' '+txt);if(qeComplete(j)){txt=QE.half.text+' '+txt;o=j;}}
+  QE.half=null;
+  // a correction just after a result: "no, eleven tricks" / "one off"
+  if(!o.cmd&&o.lv===undefined&&o.board===undefined&&!o.ns&&!o.ew&&QE.last&&now-(QE.lastAt||0)<15000){
+    var r=S.results[QE.last.b]&&S.results[QE.last.b][QE.last.i];
+    if(r&&/^[1-7]$/.test(r.lv)){
+      var j2=qeParse(r.lv+' '+QE_WORDS[r.st]+' '+(r.db==='XX'?'redoubled ':r.db==='X'?'doubled ':'')+QE_SEATS[r.by]+' '+txt);
+      if(j2.tr!==undefined&&(/trick|down|off|light|making|made|plus|over|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen/i.test(txt))){
+        r.result=String(j2.tr);save();QE.lastAt=now;qeBeep(true);
+        var e=evalLine(r,QE.last.b),sc=e.err?'?':e.adj?e.adj:(e.ns>0?'+':'')+e.ns;
+        qeSay('✓ Changed board '+QE.last.b+', line '+(QE.last.i+1)+' to <b>'+j2.tr+' tricks</b> = <b>'+sc+'</b>');render(true);return;
+      }
+    }
+  }
+  // pair numbers first ("north south three, east west five"), then the result
+  if((o.ns||o.ew)&&o.lv===undefined&&!o.cmd){QE.half={text:txt,t:now,pairs:true};qeSay('<i>'+(o.ns?'N/S '+o.ns:'')+(o.ns&&o.ew?' v ':'')+(o.ew?'E/W '+o.ew:'')+'… and the result?</i>');return;}
+  // a contract with no result yet: wait a few seconds for the rest
+  if(o.lv&&/^[1-7]$/.test(o.lv)&&(!o.by||!o.st)){QE.half={text:txt,t:now};qeSay('<i>Heard “'+esc(txt)+'”… and the declarer and tricks?</i>');return;}
+  qeApply(txt);
+}
 function qeApply(text){
   var o=qeParse(text);
-  if(QE.mic&&!o.cmd&&o.lv===undefined&&o.board===undefined){qeSay('Heard “'+esc(text)+'” but could not understand it. Try: four spades by north, eleven tricks.');return;}
+  if(QE.mic&&!o.cmd&&o.lv===undefined&&o.board===undefined){qeBeep(false);qeSay('Heard “'+esc(text)+'” but could not understand it. Try: four spades by north, eleven tricks.');return;}
   if(o.cmd==='undo'){
     var u=QE.last;
     if(u&&S.results[u.b]&&S.results[u.b][u.i]){var r=S.results[u.b][u.i];r.contract='';r.result='';r.by='';delete r.lv;delete r.st;delete r.db;save();curBoard=u.b;QE.last=null;qeSay('Cleared board '+u.b+', line '+(u.i+1)+'.');render(true);}
@@ -817,10 +878,10 @@ function qeApply(text){
   var r=lines[idx];
   if(nsId)r.ns=nsId;if(ewId)r.ew=ewId;
   var play=/^[1-7]$/.test(o.lv);
-  if(play&&(!o.st||!o.by||o.tr===undefined||o.tr<0||o.tr>13)){qeSay('Board '+b+': I got '+esc(text)+' but need the suit, declarer and tricks. Try: four spades by north, eleven tricks.');render(true);return;}
+  if(play&&(!o.st||!o.by||o.tr===undefined||o.tr<0||o.tr>13)){if(QE.mic)qeBeep(false);qeSay('Board '+b+': I got '+esc(text)+' but need the suit, declarer and tricks. Try: four spades by north, eleven tricks.');render(true);return;}
   r.lv=o.lv;r.st=play?o.st:'';r.db=play?(o.db||''):'';r.by=play?o.by:'';
   r.contract=buildContract({lv:r.lv,st:r.st,db:r.db});r.result=play?String(o.tr):'';
-  save();QE.last={b:b,i:idx};
+  save();QE.last={b:b,i:idx};QE.lastAt=Date.now();if(QE.mic)qeBeep(true);
   var e=evalLine(r,b),sc=e.err?'?':e.adj?e.adj:(e.ns>0?'+':'')+e.ns;
   var desc=play?o.lv+suitSym(o.st)+(r.db?' '+r.db:'')+' by '+o.by+', '+o.tr+' tricks':o.lv==='P'?'Passed out':o.lv;
   var done=lines.filter(function(x){return x.contract;}).length>=want;
@@ -831,19 +892,23 @@ function suitSym(st){return {C:'♣',D:'<span style="color:#c0392b">♦</span>',
 function toggleMic(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   if(QE.mic){QE.mic=false;try{QE.rec&&QE.rec.stop();}catch(e){}render(true);return;}
-  var rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;
+  var rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;
   rec.onresult=function(ev){
     for(var k=ev.resultIndex;k<ev.results.length;k++){
-      var txt=ev.results[k][0].transcript;
-      if(ev.results[k].isFinal){$('qe')&&($('qe').value=txt);qeApply(txt);}
-      else if($('qeMsg'))$('qeMsg').innerHTML='<i>Hearing: '+esc(txt)+'</i>';
+      var res=ev.results[k];
+      if(res.isFinal){
+        var alts=[];for(var j=0;j<res.length;j++)alts.push(res[j].transcript);
+        var txt=qePickHeard(alts);
+        $('qe')&&($('qe').value=txt);qeHeard(txt);
+      }
+      else if($('qeMsg'))$('qeMsg').innerHTML='<i>Hearing: '+esc(res[0].transcript)+'</i>';
     }
   };
   rec.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'){QE.mic=false;qeSay('The microphone is blocked. Allow it for this page in the browser settings.');render(true);}};
   rec.onend=function(){if(QE.mic){try{rec.start();}catch(e){}}};
   QE.rec=rec;QE.mic=true;
   try{rec.start();}catch(e){}
-  qeSay('Listening. Say for example: board one, north south one, four spades by north, eleven tricks. Say “undo” to take back the last one.');
+  qeSay('Listening. Say each result like this: <b>four spades by North, eleven tricks</b> · <b>three no trumps West, one off</b> · <b>two hearts South, making</b> · <b>passed out</b>. A high beep means it went in, a low beep means try again. Got the tricks wrong? Just say the right number, e.g. <b>ten tricks</b>. Say <b>undo</b> to take one back.');
   render(true);
 }
 function viewResults(){

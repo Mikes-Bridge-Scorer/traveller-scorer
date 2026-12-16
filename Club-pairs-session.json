@@ -1,0 +1,1290 @@
+{
+ "id": "club1",
+ "event": "Club pairs",
+ "club": "Calpe Bridge Club",
+ "date": "2026-12-02",
+ "move": "mitchell",
+ "pairs": 7,
+ "nBoards": 28,
+ "bpr": 4,
+ "rounds": 6,
+ "boards": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28
+ ],
+ "names": {
+  "N1": "Terry Baylis & Valerie Peachey",
+  "N3": "Laure Beriot & Salvador Granero",
+  "N4": "Marjo Soen & Cliff Chapman",
+  "N5": "Jo Tanzer & Rob Tanzer",
+  "N6": "Jacky Van de Meerakker & Roger Fell",
+  "N7": "Jacqueline Van der Hart & Richard van Schoonderwalt",
+  "E1": "Christine Acton Browne & Barry Acton Browne",
+  "E2": "Brenda Russell & Tom Slatter",
+  "E3": "Sallyanne Griffin & Ray Griffin",
+  "E4": "Pilar Lavoie & Sebastiano Brandonisio",
+  "E5": "Marion de Havilland & Lanna Rustage",
+  "E6": "Liena Rodman & Gordon Rodman",
+  "E7": "Jeff Hunt & Barbara Sadler"
+ },
+ "results": {
+  "1": [
+   {
+    "ns": "N1",
+    "ew": "E1",
+    "contract": "2H",
+    "by": "E",
+    "result": "8"
+   },
+   {
+    "ns": "N3",
+    "ew": "E5",
+    "contract": "3H",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E7",
+    "contract": "3H",
+    "by": "E",
+    "result": "8"
+   },
+   {
+    "ns": "N5",
+    "ew": "E2",
+    "contract": "2H",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E4",
+    "contract": "4H",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N7",
+    "ew": "E6",
+    "contract": "3H",
+    "by": "E",
+    "result": "8"
+   }
+  ],
+  "2": [
+   {
+    "ns": "N1",
+    "ew": "E1",
+    "contract": "4H",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N3",
+    "ew": "E5",
+    "contract": "3S",
+    "by": "S",
+    "result": "7"
+   },
+   {
+    "ns": "N4",
+    "ew": "E7",
+    "contract": "3D",
+    "by": "W",
+    "result": "10"
+   },
+   {
+    "ns": "N5",
+    "ew": "E2",
+    "contract": "4H",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N6",
+    "ew": "E4",
+    "contract": "5S",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N7",
+    "ew": "E6",
+    "contract": "4H",
+    "by": "E",
+    "result": "11"
+   }
+  ],
+  "3": [
+   {
+    "ns": "N1",
+    "ew": "E1",
+    "contract": "1H",
+    "by": "N",
+    "result": "7"
+   },
+   {
+    "ns": "N3",
+    "ew": "E5",
+    "contract": "2NT",
+    "by": "S",
+    "result": "7"
+   },
+   {
+    "ns": "N4",
+    "ew": "E7",
+    "contract": "2S",
+    "by": "S",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E2",
+    "contract": "3H",
+    "by": "N",
+    "result": "6"
+   },
+   {
+    "ns": "N6",
+    "ew": "E4",
+    "contract": "2C",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E6",
+    "contract": "3C",
+    "by": "E",
+    "result": "8"
+   }
+  ],
+  "4": [
+   {
+    "ns": "N1",
+    "ew": "E1",
+    "contract": "2C",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E5",
+    "contract": "3C",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N4",
+    "ew": "E7",
+    "contract": "2H",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E2",
+    "contract": "2NT",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N6",
+    "ew": "E4",
+    "contract": "2NT",
+    "by": "W",
+    "result": "9"
+   },
+   {
+    "ns": "N7",
+    "ew": "E6",
+    "contract": "2NT",
+    "by": "W",
+    "result": "8"
+   }
+  ],
+  "5": [
+   {
+    "ns": "N1",
+    "ew": "E7",
+    "contract": "3D",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N2",
+    "ew": "E2",
+    "contract": "3D",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E6",
+    "contract": "4C",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E1",
+    "contract": "3D",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E3",
+    "contract": "5D",
+    "by": "N",
+    "result": "10"
+   },
+   {
+    "ns": "N7",
+    "ew": "E5",
+    "contract": "3D",
+    "by": "N",
+    "result": "9"
+   }
+  ],
+  "6": [
+   {
+    "ns": "N1",
+    "ew": "E7",
+    "contract": "2NT",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N2",
+    "ew": "E2",
+    "contract": "3D",
+    "by": "N",
+    "result": "10"
+   },
+   {
+    "ns": "N4",
+    "ew": "E6",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N5",
+    "ew": "E1",
+    "contract": "3NT",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E3",
+    "contract": "1NT",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N7",
+    "ew": "E5",
+    "contract": "3NT",
+    "by": "S",
+    "result": "10"
+   }
+  ],
+  "7": [
+   {
+    "ns": "N1",
+    "ew": "E7",
+    "contract": "4S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N2",
+    "ew": "E2",
+    "contract": "1S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N4",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N5",
+    "ew": "E1",
+    "contract": "2S",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N6",
+    "ew": "E3",
+    "contract": "2S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N7",
+    "ew": "E5",
+    "contract": "1S",
+    "by": "E",
+    "result": "12"
+   }
+  ],
+  "8": [
+   {
+    "ns": "N1",
+    "ew": "E7",
+    "contract": "2NT",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N2",
+    "ew": "E2",
+    "contract": "2NT",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N4",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "S",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E1",
+    "contract": "1S",
+    "by": "S",
+    "result": "8"
+   },
+   {
+    "ns": "N6",
+    "ew": "E3",
+    "contract": "1S",
+    "by": "S",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E5",
+    "contract": "3S",
+    "by": "S",
+    "result": "8"
+   }
+  ],
+  "9": [
+   {
+    "ns": "N1",
+    "ew": "E6",
+    "contract": "2NT",
+    "by": "E",
+    "result": "12"
+   },
+   {
+    "ns": "N2",
+    "ew": "E1",
+    "contract": "3NT",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N3",
+    "ew": "E3",
+    "contract": "2NT",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N5",
+    "ew": "E7",
+    "contract": "3NT",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N6",
+    "ew": "E2",
+    "contract": "2S",
+    "by": "W",
+    "result": "10"
+   },
+   {
+    "ns": "N7",
+    "ew": "E4",
+    "contract": "2S",
+    "by": "W",
+    "result": "10"
+   }
+  ],
+  "10": [
+   {
+    "ns": "N1",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "W",
+    "result": "11"
+   },
+   {
+    "ns": "N2",
+    "ew": "E1",
+    "contract": "4S",
+    "by": "W",
+    "result": "12"
+   },
+   {
+    "ns": "N3",
+    "ew": "E3",
+    "contract": "4S",
+    "by": "W",
+    "result": "12"
+   },
+   {
+    "ns": "N5",
+    "ew": "E7",
+    "contract": "4S",
+    "by": "W",
+    "result": "12"
+   },
+   {
+    "ns": "N6",
+    "ew": "E2",
+    "contract": "4S",
+    "by": "W",
+    "result": "12"
+   },
+   {
+    "ns": "N7",
+    "ew": "E4",
+    "contract": "4S",
+    "by": "W",
+    "result": "11"
+   }
+  ],
+  "11": [
+   {
+    "ns": "N1",
+    "ew": "E6",
+    "contract": "3C",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N2",
+    "ew": "E1",
+    "contract": "3D",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E3",
+    "contract": "3H",
+    "by": "S",
+    "result": "10"
+   },
+   {
+    "ns": "N5",
+    "ew": "E7",
+    "contract": "4CX",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N6",
+    "ew": "E2",
+    "contract": "1D",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E4",
+    "contract": "2D",
+    "by": "N",
+    "result": "9"
+   }
+  ],
+  "12": [
+   {
+    "ns": "N1",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N2",
+    "ew": "E1",
+    "contract": "2S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N3",
+    "ew": "E3",
+    "contract": "4S",
+    "by": "E",
+    "result": "12"
+   },
+   {
+    "ns": "N5",
+    "ew": "E7",
+    "contract": "4S",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N6",
+    "ew": "E2",
+    "contract": "4S",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N7",
+    "ew": "E4",
+    "contract": "4S",
+    "by": "E",
+    "result": "11"
+   }
+  ],
+  "13": [
+   {
+    "ns": "N1",
+    "ew": "E5",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N2",
+    "ew": "E7",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E2",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E4",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E1",
+    "contract": "1NT",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E3",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   }
+  ],
+  "14": [
+   {
+    "ns": "N1",
+    "ew": "E5",
+    "contract": "5CX",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N2",
+    "ew": "E7",
+    "contract": "4H",
+    "by": "S",
+    "result": "10"
+   },
+   {
+    "ns": "N3",
+    "ew": "E2",
+    "contract": "5H",
+    "by": "S",
+    "result": "11"
+   },
+   {
+    "ns": "N4",
+    "ew": "E4",
+    "contract": "5CX",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E1",
+    "contract": "4H",
+    "by": "S",
+    "result": "13"
+   },
+   {
+    "ns": "N7",
+    "ew": "E3",
+    "contract": "5DX",
+    "by": "E",
+    "result": "11"
+   }
+  ],
+  "15": [
+   {
+    "ns": "N1",
+    "ew": "E5",
+    "contract": "2H",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N2",
+    "ew": "E7",
+    "contract": "3NT",
+    "by": "W",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E2",
+    "contract": "3NT",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E4",
+    "contract": "2NT",
+    "by": "E",
+    "result": "11"
+   },
+   {
+    "ns": "N6",
+    "ew": "E1",
+    "contract": "3NT",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N7",
+    "ew": "E3",
+    "contract": "3NT",
+    "by": "E",
+    "result": "10"
+   }
+  ],
+  "16": [
+   {
+    "ns": "N1",
+    "ew": "E5",
+    "contract": "2NT",
+    "by": "S",
+    "result": "4"
+   },
+   {
+    "ns": "N2",
+    "ew": "E7",
+    "contract": "1NT",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N3",
+    "ew": "E2",
+    "contract": "1NT",
+    "by": "W",
+    "result": "7"
+   },
+   {
+    "ns": "N4",
+    "ew": "E4",
+    "contract": "1C",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N6",
+    "ew": "E1",
+    "contract": "1C",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N7",
+    "ew": "E3",
+    "contract": "2S",
+    "by": "S",
+    "result": "6"
+   }
+  ],
+  "17": [
+   {
+    "ns": "N1",
+    "ew": "E4",
+    "contract": "4S",
+    "by": "S",
+    "result": "10"
+   },
+   {
+    "ns": "N2",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E1",
+    "contract": "4S",
+    "by": "S",
+    "result": "10"
+   },
+   {
+    "ns": "N4",
+    "ew": "E3",
+    "contract": "4H",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N5",
+    "ew": "E5",
+    "contract": "1H",
+    "by": "N",
+    "result": "10"
+   },
+   {
+    "ns": "N7",
+    "ew": "E2",
+    "contract": "4H",
+    "by": "N",
+    "result": "10"
+   }
+  ],
+  "18": [
+   {
+    "ns": "N1",
+    "ew": "E4",
+    "contract": "2NT",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N2",
+    "ew": "E6",
+    "contract": "2NT",
+    "by": "W",
+    "result": "6"
+   },
+   {
+    "ns": "N3",
+    "ew": "E1",
+    "contract": "3NT",
+    "by": "E",
+    "result": "6"
+   },
+   {
+    "ns": "N4",
+    "ew": "E3",
+    "contract": "3NT",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N5",
+    "ew": "E5",
+    "contract": "3NT",
+    "by": "W",
+    "result": "6"
+   },
+   {
+    "ns": "N7",
+    "ew": "E2",
+    "contract": "3D",
+    "by": "E",
+    "result": "9"
+   }
+  ],
+  "19": [
+   {
+    "ns": "N1",
+    "ew": "E4",
+    "contract": "4H",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N2",
+    "ew": "E6",
+    "contract": "4H",
+    "by": "S",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E1",
+    "contract": "3D",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E3",
+    "contract": "3NT",
+    "by": "N",
+    "result": "10"
+   },
+   {
+    "ns": "N5",
+    "ew": "E5",
+    "contract": "2NT",
+    "by": "S",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E2",
+    "contract": "4H",
+    "by": "S",
+    "result": "8"
+   }
+  ],
+  "20": [
+   {
+    "ns": "N1",
+    "ew": "E4",
+    "contract": "4H",
+    "by": "W",
+    "result": "11"
+   },
+   {
+    "ns": "N2",
+    "ew": "E6",
+    "contract": "4H",
+    "by": "W",
+    "result": "11"
+   },
+   {
+    "ns": "N3",
+    "ew": "E1",
+    "contract": "4H",
+    "by": "W",
+    "result": "11"
+   },
+   {
+    "ns": "N4",
+    "ew": "E3",
+    "contract": "4H",
+    "by": "W",
+    "result": "10"
+   },
+   {
+    "ns": "N5",
+    "ew": "E5",
+    "contract": "4H",
+    "by": "W",
+    "result": "11"
+   },
+   {
+    "ns": "N7",
+    "ew": "E2",
+    "contract": "2H",
+    "by": "W",
+    "result": "9"
+   }
+  ],
+  "21": [
+   {
+    "ns": "N1",
+    "ew": "E3",
+    "contract": "2H",
+    "by": "W",
+    "result": "7"
+   },
+   {
+    "ns": "N2",
+    "ew": "E5",
+    "contract": "2C",
+    "by": "W",
+    "result": "6"
+   },
+   {
+    "ns": "N3",
+    "ew": "E7",
+    "contract": "2H",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N4",
+    "ew": "E2",
+    "contract": "2H",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N5",
+    "ew": "E4",
+    "contract": "2H",
+    "by": "W",
+    "result": "7"
+   },
+   {
+    "ns": "N6",
+    "ew": "E6",
+    "contract": "2H",
+    "by": "W",
+    "result": "7"
+   }
+  ],
+  "22": [
+   {
+    "ns": "N1",
+    "ew": "E3",
+    "contract": "3S",
+    "by": "N",
+    "result": "10"
+   },
+   {
+    "ns": "N2",
+    "ew": "E5",
+    "contract": "3S",
+    "by": "N",
+    "result": "11"
+   },
+   {
+    "ns": "N3",
+    "ew": "E7",
+    "contract": "3H",
+    "by": "S",
+    "result": "8"
+   },
+   {
+    "ns": "N4",
+    "ew": "E2",
+    "contract": "2S",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N5",
+    "ew": "E4",
+    "contract": "2S",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N6",
+    "ew": "E6",
+    "contract": "2S",
+    "by": "N",
+    "result": "7"
+   }
+  ],
+  "23": [
+   {
+    "ns": "N1",
+    "ew": "E3",
+    "contract": "1NT",
+    "by": "S",
+    "result": "10"
+   },
+   {
+    "ns": "N2",
+    "ew": "E5",
+    "contract": "3D",
+    "by": "W",
+    "result": "8"
+   },
+   {
+    "ns": "N3",
+    "ew": "E7",
+    "contract": "1NT",
+    "by": "N",
+    "result": "5"
+   },
+   {
+    "ns": "N4",
+    "ew": "E2",
+    "contract": "2S",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N5",
+    "ew": "E4",
+    "contract": "2D",
+    "by": "N",
+    "result": "6"
+   },
+   {
+    "ns": "N6",
+    "ew": "E6",
+    "contract": "1NT",
+    "by": "S",
+    "result": "9"
+   }
+  ],
+  "24": [
+   {
+    "ns": "N1",
+    "ew": "E3",
+    "contract": "3NT",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N2",
+    "ew": "E5",
+    "contract": "2S",
+    "by": "W",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E7",
+    "contract": "A",
+    "by": "",
+    "result": ""
+   },
+   {
+    "ns": "N4",
+    "ew": "E2",
+    "contract": "3NT",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N5",
+    "ew": "E4",
+    "contract": "3NT",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N6",
+    "ew": "E6",
+    "contract": "4S",
+    "by": "E",
+    "result": "10"
+   }
+  ],
+  "25": [
+   {
+    "ns": "N2",
+    "ew": "E4",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E6",
+    "contract": "3H",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N4",
+    "ew": "E1",
+    "contract": "2S",
+    "by": "W",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E3",
+    "contract": "3H",
+    "by": "E",
+    "result": "7"
+   },
+   {
+    "ns": "N6",
+    "ew": "E5",
+    "contract": "3D",
+    "by": "S",
+    "result": "7"
+   },
+   {
+    "ns": "N7",
+    "ew": "E7",
+    "contract": "3D",
+    "by": "S",
+    "result": "7"
+   }
+  ],
+  "26": [
+   {
+    "ns": "N2",
+    "ew": "E4",
+    "contract": "2C",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N3",
+    "ew": "E6",
+    "contract": "2H",
+    "by": "E",
+    "result": "8"
+   },
+   {
+    "ns": "N4",
+    "ew": "E1",
+    "contract": "2S",
+    "by": "E",
+    "result": "8"
+   },
+   {
+    "ns": "N5",
+    "ew": "E3",
+    "contract": "1S",
+    "by": "E",
+    "result": "10"
+   },
+   {
+    "ns": "N6",
+    "ew": "E5",
+    "contract": "2H",
+    "by": "E",
+    "result": "9"
+   },
+   {
+    "ns": "N7",
+    "ew": "E7",
+    "contract": "3H",
+    "by": "E",
+    "result": "7"
+   }
+  ],
+  "27": [
+   {
+    "ns": "N2",
+    "ew": "E4",
+    "contract": "1NT",
+    "by": "N",
+    "result": "7"
+   },
+   {
+    "ns": "N3",
+    "ew": "E6",
+    "contract": "3NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N4",
+    "ew": "E1",
+    "contract": "2NT",
+    "by": "N",
+    "result": "7"
+   },
+   {
+    "ns": "N5",
+    "ew": "E3",
+    "contract": "2NT",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N6",
+    "ew": "E5",
+    "contract": "3NT",
+    "by": "S",
+    "result": "8"
+   },
+   {
+    "ns": "N7",
+    "ew": "E7",
+    "contract": "3NT",
+    "by": "S",
+    "result": "8"
+   }
+  ],
+  "28": [
+   {
+    "ns": "N2",
+    "ew": "E4",
+    "contract": "2D",
+    "by": "S",
+    "result": "6"
+   },
+   {
+    "ns": "N3",
+    "ew": "E6",
+    "contract": "2S",
+    "by": "N",
+    "result": "8"
+   },
+   {
+    "ns": "N4",
+    "ew": "E1",
+    "contract": "1NT",
+    "by": "S",
+    "result": "6"
+   },
+   {
+    "ns": "N5",
+    "ew": "E3",
+    "contract": "1NT",
+    "by": "N",
+    "result": "7"
+   },
+   {
+    "ns": "N6",
+    "ew": "E5",
+    "contract": "1NT",
+    "by": "N",
+    "result": "9"
+   },
+   {
+    "ns": "N7",
+    "ew": "E7",
+    "contract": "2S",
+    "by": "N",
+    "result": "8"
+   }
+  ]
+ }
+}
