@@ -4,9 +4,9 @@
    reply; otherwise the saved copy is used straight away (a late reply still updates the saved copy for
    next time). A login page or redirect is never saved: pages must carry the app's mark,
    data must be real JSON, pictures must be pictures. Pictures and icons are cache-first. */
-const VERSION='ts-2026-12-17b';
+const VERSION='ts-2026-12-17c';
 const WAIT_MS=3500;
-const FILES=["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const FILES=["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>Promise.all(FILES.map(u=>
     fetch(new Request(u,{cache:'reload'})).then(r=>genuine(r,new URL(u,location).pathname).then(ok=>{if(!ok)throw new Error(u);return c.put(u,r);}))
