@@ -1153,5 +1153,38 @@ window.__ts={qeParse:qeParse,qeApply:qeApply,mitchellLines:mitchellLines,contrac
 render();
 })();
 </script>
+<!-- 24 Dec 2026: keep the offline copy, and say whether it is ready before you go to sea -->
+<script>
+(function(){
+  // Ask the phone not to clear this app's saved copy when storage runs low
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function(p){ if (!p) navigator.storage.persist(); }); } catch(e) {}
+  if (!('serviceWorker' in navigator) || !window.caches) return;
+  function pill(ok){
+    var d = document.createElement('div');
+    d.setAttribute('role','status');
+    d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;' +
+      'max-width:92vw;padding:8px 14px;border-radius:20px;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center;transition:opacity .6s;' +
+      (ok ? 'background:#1b7f3b;color:#fff;' : 'background:#fff3cd;color:#6b4e00;border:1px solid #e0b84a;');
+    d.innerHTML = ok ? '&#10003; Ready for offline use'
+      : '&#9888; Not yet saved for offline use.<br>Open the app once with internet before you go to sea. <span style="cursor:pointer;margin-left:6px;font-weight:700" aria-label="Close">&#10005;</span>';
+    document.body.appendChild(d);
+    if (ok) setTimeout(function(){ d.style.opacity = '0'; setTimeout(function(){ d.remove(); }, 700); }, 3500);
+    else d.addEventListener('click', function(){ d.remove(); });
+  }
+  function saved(){
+    var a = new URL('./index.html', location.href).href, b = new URL('./', location.href).href;
+    return caches.match(a, {ignoreSearch:true}).then(function(r){ return r || caches.match(b, {ignoreSearch:true}); });
+  }
+  window.addEventListener('load', function(){
+    // Give a first visit time to finish saving before checking
+    var wait = new Promise(function(res){ setTimeout(res, 9000); });
+    Promise.race([navigator.serviceWorker.ready, wait])
+      .then(function(){ return new Promise(function(res){ setTimeout(res, 2500); }); })
+      .then(saved)
+      .then(function(r){ pill(!!r); })
+      .catch(function(){ pill(false); });
+  });
+})();
+</script>
 </body>
 </html>
